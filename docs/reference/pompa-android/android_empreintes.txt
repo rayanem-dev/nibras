@@ -1,0 +1,3 @@
+# Empreintes SHA-256 des certificats de signature de l'application (PUBLIQUES, pas des secrets), une par ligne.
+# Format : AA:BB:CC:... (32 octets). Ajouter celle de la clé de téléversement ET celle de la clé Play App Signing (console Play : Intégrité de l'appli).
+# Tant que ce fichier est vide, aucun assetlinks.json n'est publié.

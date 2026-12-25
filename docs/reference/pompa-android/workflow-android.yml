@@ -1,0 +1,45 @@
+# Appli Android (TWA, Bubblewrap) : compilation MANUELLE, avec la clé de signature du propriétaire (secrets GitHub). Rien n'est publié sur le Play Store par ce workflow.
+# Secrets à créer (Settings → Secrets and variables → Actions) : ANDROID_KEYSTORE_B64 (le fichier .keystore en base64), ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD.
+name: Android (paquet signé)
+on: workflow_dispatch
+permissions: { contents: read }
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: android-actions/setup-android@v3
+      - name: Vérifier la présence des secrets
+        env: { K: '${{ secrets.ANDROID_KEYSTORE_B64 }}', P: '${{ secrets.ANDROID_KEYSTORE_PASSWORD }}', A: '${{ secrets.ANDROID_KEY_ALIAS }}', Q: '${{ secrets.ANDROID_KEY_PASSWORD }}' }
+        run: |
+          for v in K P A Q; do [ -n "${!v}" ] || { echo "Secret Android manquant : le propriétaire doit les créer (voir android/README.md)."; exit 1; }; done
+      - name: Compiler
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          BUBBLEWRAP_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          BUBBLEWRAP_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          # SDK : Bubblewrap 1.28 exige build-tools 36.1.0 et un dossier « tools » (ou « bin ») à la racine du SDK.
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.1.0" > /dev/null
+          mkdir -p "$ANDROID_HOME/tools"
+          mkdir -p ~/.bubblewrap && printf '{"jdkPath":"%s","androidSdkPath":"%s"}' "$JAVA_HOME" "$ANDROID_HOME" > ~/.bubblewrap/config.json
+          npm i -g @bubblewrap/cli@1.28.1
+          mkdir build-android && cp android/twa-manifest.json build-android/ && cd build-android
+          echo "$KEYSTORE_B64" | base64 -d > pompa-android.keystore
+          node -e "const f='twa-manifest.json',m=JSON.parse(require('fs').readFileSync(f));m.signingKey.alias=process.env.KEY_ALIAS;require('fs').writeFileSync(f,JSON.stringify(m,null,2))"
+          yes | bubblewrap update --skipVersionUpgrade
+          # Maven Central répond parfois « 429 » : on relance (les fichiers déjà reçus restent en cache).
+          for i in 1 2 3 4; do bubblewrap build --skipPwaValidation < /dev/null && break || { [ "$i" = 4 ] && exit 1; sleep 30; }; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pompa-android
+          path: |
+            build-android/app-release-signed.apk
+            build-android/app-release-bundle.aab
+          retention-days: 14

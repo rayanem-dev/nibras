@@ -1,0 +1,1 @@
+Références fournies par la session JawlaDev (24/12) : contrats Naïm (naim-kb), console JawlaDev (API-ADMIN-APPS), sauvegardes multisites ; mahd/ = extraits du code de Mahd (console éditeur, multisite, licences) comme MODELE à adapter ; pompa-android/ = modèle Android (TWA Bubblewrap) validé par un APK de test. Aucune clé ni secret.
