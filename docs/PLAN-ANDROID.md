@@ -16,11 +16,14 @@ L'application Android habille le site `https://nibras.jawladev.com/` (Trusted We
 | `minSdkVersion` | 24 |
 | `splashScreenFadeOutDuration` | 300 |
 | `enableNotifications` | `false` en v1 |
+| `enableSiteSettingsShortcut` | `true` (contrôler que `ManageDataLauncherActivity` est bien présente dans le manifeste généré) |
+| `minifyEnabled` (Gradle) | `false` |
 
 ## Étapes
 1. **PWA d'abord** (lot 1) : `manifest.json`, `sw.js` avec `fetch` et sans cache des données, icônes 192 / 512 / maskable tirées de la lanterne du logo.
 2. **Dépôt** : `android/twa-manifest.json`, `android/README.md`, `android/empreintes.txt`, `tests/android.test.js`, `.gitignore` (`*.keystore`).
 3. **Compilation** : workflow manuel `.github/workflows/android.yml` repris du modèle : Bubblewrap 1.28.1, build-tools 36.1.0, `bubblewrap update` **avant** `build`, `jcenter` remplacé par `mavenCentral`, relance si Maven répond 429.
+   Correctifs appris sur les autres applications, à appliquer après `update` et avant `build` : `minifyEnabled false` dans `app/build.gradle` ; après la compilation, le workflow échoue si `ManageDataLauncherActivity` manque dans le manifeste. `minSdk` 24 et `splashScreenFadeOutDuration` vérifiés par `tests/android.test.js`.
 4. **Essai local** : APK signé avec une clé de test jetable, jamais commitée.
 5. **Liens vérifiés** : `/.well-known/assetlinks.json` produit depuis `empreintes.txt` et publié par le déploiement.
 6. **Recette sur un vrai téléphone** : connexion, appel et lecture du QR (autorisation caméra), impression d'un reçu et d'un bulletin (zone d'impression isolée, comme Pompa), choix de fichier, bouton retour, arabe, thème sombre.
