@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nibras : maquette</title>
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--ink:#10273f;--muted:#55687d;--line:#dbe4ee;--nav:#10273f;--accent:#0b6fa4;--on:#fff;--soft:#e6f4fc;--ok:#1c6b43;--okbg:#e2f4ea;--warn:#8a5300;--warnbg:#fdf0d8;--bad:#a82a2a;--badbg:#fbe6e6;
+ --bdp-accent:var(--accent);--bdp-card:var(--card);--bdp-ink:var(--ink);--bdp-muted:var(--muted);--bdp-line:var(--line);--bdp-on-accent:var(--on)}
+:root[data-theme="dark"]{--bg:#0b1724;--card:#12243a;--ink:#e8f0f8;--muted:#a3b6ca;--line:#25405c;--nav:#081220;--accent:#5cc4f2;--on:#06121f;--soft:#163452;--ok:#7fdcaa;--okbg:#123826;--warn:#f3c56b;--warnbg:#3a2c10;--bad:#ff9d9d;--badbg:#3f1b1f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic",sans-serif}
+header{background:var(--nav);color:#fff;padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header img{width:40px;height:40px;border-radius:8px;background:#fff}
+header b{font-size:18px}
+header .sp{margin-inline-start:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pill{border:1px solid #ffffff55;border-radius:20px;padding:1px 10px;font-size:12px}
+select,input,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+button{cursor:pointer}
+button.p{background:var(--accent);color:var(--on);border-color:var(--accent)}
+nav{display:flex;gap:4px;overflow-x:auto;padding:8px 16px;background:var(--card);border-bottom:1px solid var(--line)}
+nav[hidden]{display:none}
+nav button{white-space:nowrap;border-color:transparent}
+nav button[aria-current]{background:var(--soft);border-color:var(--accent)}
+main{max-width:1080px;margin:0 auto;padding:16px 16px 24px}
+h1{font-size:20px;margin:0 0 12px}
+h2{font-size:15px;margin:0 0 8px}
+.g{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;min-width:0}
+.g>.card{margin:0}.g{margin-bottom:12px}
+.k{font-size:26px;font-weight:700}.m{color:var(--muted);font-size:13px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:start;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--muted)}
+.t{border-radius:6px;padding:1px 8px;font-size:12px;white-space:nowrap}
+.ok{background:var(--okbg);color:var(--ok)}.warn{background:var(--warnbg);color:var(--warn)}.bad{background:var(--badbg);color:var(--bad)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.slot{background:var(--soft);border-radius:6px;padding:4px 6px;font-size:13px;min-width:90px}
+.slot.bad{border:2px solid var(--bad)}
+.login{max-width:360px;margin:24px auto;text-align:center}
+.login img{width:200px;border-radius:12px;background:#fff}
+.login input{width:100%;margin-bottom:8px}
+.login button{width:100%}
+a{color:var(--accent)}
+input.n{width:72px}
+</style>
+</head>
+<body>
+<header>
+ <img src="icone.png" alt="">
+ <b>Nibras · نبراس</b><span class="pill" id="ecole"></span><span class="pill" id="fictif"></span>
+ <span class="sp"><label for="role" id="lrole"></label><select id="role"></select></span>
+</header>
+<nav id="nav"></nav>
+<main id="vue"></main>
+<script src="agenda.js"></script>
+<script src="basdepage.js"></script>
+<script>
+'use strict';
+/* Maquette statique : toutes les personnes, l'école et les montants sont fictifs. Aucune donnée n'est enregistrée. */
+var L = 'fr', I = { fr: 0, en: 1, ar: 2 };
+var D = {
+ fictif:['Données fictives','Fictional data','بيانات خيالية'], ecole:['École Démo','Demo School','مدرسة تجريبية'], role:['Voir en tant que','View as','العرض بصفة'],
+ direction:['Direction','Management','الإدارة'], secretariat:['Secrétariat','Office','الأمانة'], enseignant:['Enseignant','Teacher','أستاذ'], comptable:['Comptable','Accountant','محاسب'], parent:['Parent','Parent','ولي الأمر'], public:['Visiteur (connexion)','Visitor (sign in)','زائر (الدخول)'],
+ tableau:['Tableau de bord','Dashboard','لوحة المتابعة'], eleves:['Élèves','Students','التلاميذ'], emploi:['Emploi du temps','Timetable','استعمال الزمن'], appel:['Appel','Roll call','المناداة'], notes:['Notes et bulletins','Grades and reports','النقاط وكشوفها'], frais:['Frais','Fees','الرسوم'], suivi:['Mon enfant','My child','ابني'], annonces:['Annonces','Notices','الإعلانات'],
+ code:['Code école','School code','رمز المدرسة'], ident:['Identifiant','Username','اسم المستخدم'], mdp:['Mot de passe','Password','كلمة السر'], entrer:['Se connecter','Sign in','دخول'], essai:['Pas encore client ? Essayer gratuitement','Not a customer yet? Try it free','لست زبوناً بعد؟ جرّب مجاناً'],
+ inscrits:['Élèves inscrits','Enrolled students','التلاميذ المسجلون'], absents:['Absents aujourd’hui','Absent today','الغائبون اليوم'], encaisse:['Encaissé ce mois','Collected this month','المحصّل هذا الشهر'], impayes:['Échéances en retard','Overdue instalments','أقساط متأخرة'],
+ afaire:['À faire','To do','مهام'], valider:['Notes de 2AM B à valider','Grades of 2AM B to approve','نقاط 2 متوسط ب تنتظر المصادقة'], justifier:['3 absences à justifier','3 absences to justify','3 غيابات للتبرير'], conflit1:['1 conflit dans l’emploi du temps','1 timetable conflict','تعارض واحد في استعمال الزمن'],
+ remplissage:['Remplissage des classes','Class occupancy','امتلاء الأقسام'],
+ nom:['Nom','Name','الاسم'], classe:['Classe','Class','القسم'], resp:['Responsable','Guardian','الولي'], etat:['État','Status','الحالة'], inscrit:['Inscrit','Enrolled','مسجل'], pre:['Préinscrit','Pre-enrolled','تسجيل أولي'], rech:['Rechercher un élève','Search a student','ابحث عن تلميذ'], ajouter:['Nouvel élève','New student','تلميذ جديد'], importer:['Importer (CSV)','Import (CSV)','استيراد (CSV)'], dossier:['Dossier','Record','الملف'],
+ naissance:['Né(e) le','Born on','تاريخ الميلاد'], consigne:['Consigne de santé','Health note','تعليمات صحية'], arachide:['Allergie à l’arachide','Peanut allergy','حساسية من الفول السوداني'], journal:['Cette consultation est inscrite au journal des accès.','This view is recorded in the access log.','يُسجَّل هذا الاطلاع في سجل الدخول إلى الملفات.'], exporter:['Exporter le dossier','Export the record','تصدير الملف'],
+ dim:['Dimanche','Sunday','الأحد'], lun:['Lundi','Monday','الاثنين'], mar:['Mardi','Tuesday','الثلاثاء'], mer:['Mercredi','Wednesday','الأربعاء'], jeu:['Jeudi','Thursday','الخميس'], heure:['Heure','Time','التوقيت'],
+ math:['Mathématiques','Mathematics','الرياضيات'], arabe:['Arabe','Arabic','اللغة العربية'], fr:['Français','French','اللغة الفرنسية'], sci:['Sciences','Science','العلوم'], hist:['Histoire-géo','History & geography','التاريخ والجغرافيا'], ang:['Anglais','English','اللغة الإنجليزية'], salle:['Salle','Room','قاعة'],
+ conflit:['Conflit : la salle 3 est déjà prise par la 2AM B (lundi, 09:00). L’enregistrement est refusé.','Conflict: room 3 is already taken by 2AM B (Monday, 09:00). Saving is refused.','تعارض: القاعة 3 محجوزة لقسم 2 متوسط ب (الاثنين 09:00). الحفظ مرفوض.'],
+ seance:['Lundi, 08:00 · Mathématiques · 1AM A','Monday, 08:00 · Mathematics · 1AM A','الاثنين 08:00 · الرياضيات · 1 متوسط أ'], present:['Présent','Present','حاضر'], absent:['Absent','Absent','غائب'], retard:['Retard','Late','متأخر'], scanner:['Scanner une carte QR','Scan a QR card','مسح بطاقة QR'], enreg:['Enregistrer l’appel','Save roll call','حفظ المناداة'], fait:['Enregistré (maquette)','Saved (mock-up)','تم الحفظ (نموذج)'],
+ trim:['Trimestre 1','Term 1','الفصل الأول'], cc:['Contrôle continu','Coursework','التقويم المستمر'], dev:['Devoir','Test','الفرض'], compo:['Composition','Exam','الاختبار'], coef:['Coef.','Coef.','المعامل'], moy:['Moyenne','Average','المعدل'], mg:['Moyenne générale','Overall average','المعدل العام'], regle:['Poids : contrôle 1, devoir 1, composition 2 (réglable par l’école).','Weights: coursework 1, test 1, exam 2 (set by the school).','الأوزان: التقويم 1، الفرض 1، الاختبار 2 (تضبطها المدرسة).'], publier:['Publier aux parents','Publish to parents','نشر للأولياء'], saisie:['Envoyer à la direction','Send to management','إرسال إلى الإدارة'], imprimer:['Imprimer le bulletin','Print report card','طباعة كشف النقاط'], brouillon:['En attente de validation','Awaiting approval','في انتظار المصادقة'], publie:['Publié','Published','منشور'],
+ echeance:['Échéance','Due date','تاريخ الاستحقاق'], montant:['Montant','Amount','المبلغ'], paye:['Payée','Paid','مدفوع'], partiel:['Partielle','Partial','جزئي'], avenir:['À venir','Upcoming','قادم'], enretard:['En retard','Overdue','متأخر'], encaisser:['Encaisser','Record payment','تسجيل الدفع'], recu:['Reçu n° 2026-0042','Receipt no. 2026-0042','وصل رقم 2026-0042'], especes:['Espèces','Cash','نقداً'], rappel:['Rappel WhatsApp','WhatsApp reminder','تذكير واتساب'], annulable:['Un reçu ne se supprime pas : il s’annule avec un motif.','A receipt is never deleted: it is voided with a reason.','لا يُحذف الوصل، بل يُلغى مع ذكر السبب.'], da:['DA','DZD','دج'],
+ presences:['Présences du mois','Attendance this month','الحضور هذا الشهر'], justifierb:['Justifier une absence','Justify an absence','تبرير غياب'], publies:['Notes publiées','Published grades','النقاط المنشورة'], reste:['Reste à payer','Balance due','المبلغ المتبقي'],
+ a1:['Réunion des parents, jeudi à 16 h','Parents’ meeting, Thursday at 4 pm','اجتماع الأولياء، الخميس على الساعة 16:00'], a2:['Début des compositions le 3 janvier','Exams start on 3 January','انطلاق الاختبارات يوم 3 جانفي'], nouvelle:['Nouvelle annonce','New notice','إعلان جديد'], lu:['Lu par 41 parents sur 58','Read by 41 of 58 parents','اطّلع عليه 41 من 58 ولياً']
+};
+function t(k){ return D[k][I[L]]; }
+/* Personnes fictives : [latin, arabe] */
+var E = [['Amine Démo','أمين تجريبي'],['Lina Exemple','لينا مثال'],['Yanis Modèle','يانيس نموذج'],['Sara Fictive','سارة خيالية'],['Adam Essai','آدم اختبار']];
+function n(i){ return E[i][L === 'ar' ? 1 : 0]; }
+function parentDe(i){ return (L === 'ar' ? 'ولي ' : L === 'en' ? 'Parent of ' : 'Parent de ') + n(i).split(' ')[0]; }
+function cl(x){ return L === 'ar' ? { '1AM A':'1 متوسط أ', '2AM B':'2 متوسط ب', '3AS':'3 ثانوي', '5AP':'5 ابتدائي' }[x] : x; }
+function money(v){ return '<bdi>' + v.toLocaleString(L === 'ar' ? 'fr-FR' : L === 'en' ? 'en-GB' : 'fr-FR') + ' ' + t('da') + '</bdi>'; }
+function num(v){ return '<bdi>' + v.toFixed(2) + '</bdi>'; }
+function tag(c,k){ return '<span class="t ' + c + '">' + t(k) + '</span>'; }
+function btn(k,p){ return '<button type="button"' + (p ? ' class="p"' : '') + ' data-act>' + t(k) + '</button>'; }
+function table(h,rows){ return '<div class="scroll"><table><tr>' + h.map(function(x){return '<th>'+x+'</th>';}).join('') + '</tr>' + rows.map(function(r){return '<tr>'+r.map(function(c){return '<td>'+c+'</td>';}).join('')+'</tr>';}).join('') + '</table></div>'; }
+function card(titre,corps){ return '<section class="card">' + (titre ? '<h2>' + titre + '</h2>' : '') + corps + '</section>'; }
+function kpi(k,v){ return card('', '<div class="m">' + t(k) + '</div><div class="k">' + v + '</div>'); }
+
+var ROLES = { public:['connexion'], direction:['tableau','eleves','emploi','appel','notes','frais','annonces'], secretariat:['eleves','emploi','appel','frais','annonces'], enseignant:['emploi','appel','notes','annonces'], comptable:['frais','annonces'], parent:['suivi','emploi','notes','frais','annonces'] };
+var role = 'direction', ecran = 'tableau', message = '';
+
+var V = {};
+V.connexion = function(){ return '<div class="login card"><img src="logo-nibras.png" alt="Nibras"><p><input aria-label="'+t('code')+'" placeholder="'+t('code')+'"><input aria-label="'+t('ident')+'" placeholder="'+t('ident')+'"><input type="password" aria-label="'+t('mdp')+'" placeholder="'+t('mdp')+'">' + btn('entrer',1) + '</p><a href="#">' + t('essai') + '</a></div>'; };
+V.tableau = function(){
+ return '<div class="g">' + kpi('inscrits','<bdi>184</bdi>') + kpi('absents','<bdi>7</bdi>') + kpi('encaisse', money(420000)) + kpi('impayes','<bdi>12</bdi>') + '</div><div class="g">' +
+  card(t('afaire'), '<p>' + tag('warn','valider') + '</p><p>' + tag('warn','justifier') + '</p><p>' + tag('bad','conflit1') + '</p>') +
+  card(t('remplissage'), table([t('classe'),'%'], [[cl('5AP'),'<bdi>92</bdi>'],[cl('1AM A'),'<bdi>86</bdi>'],[cl('2AM B'),'<bdi>78</bdi>'],[cl('3AS'),'<bdi>64</bdi>']])) + '</div>';
+};
+V.eleves = function(){
+ var lire = role === 'direction' || role === 'secretariat';
+ var rows = [[0,'1AM A','inscrit'],[1,'1AM A','inscrit'],[2,'2AM B','inscrit'],[3,'5AP','pre'],[4,'3AS','inscrit']].map(function(r){ return [n(r[0]), cl(r[1]), parentDe(r[0]), tag(r[2]==='pre'?'warn':'ok', r[2])]; });
+ return '<div class="row card"><input aria-label="'+t('rech')+'" placeholder="'+t('rech')+'">' + (lire ? btn('ajouter',1) + btn('importer') : '') + '</div>' +
+  card('', table([t('nom'),t('classe'),t('resp'),t('etat')], rows)) +
+  card(t('dossier') + ' : ' + n(1), '<p>' + t('naissance') + ' <bdi>12/03/2015</bdi> · ' + cl('1AM A') + '</p><p>' + t('consigne') + ' : ' + tag('bad','arachide') + '</p><p class="m">' + t('journal') + '</p>' + (role === 'direction' ? btn('exporter') : ''));
+};
+/* Emploi du temps : le conflit est calculé par la brique agenda de lib */
+var COURS = [ // jour, début, salle, matière, classe
+ [0,'08:00',3,'math','1AM A'],[0,'09:00',3,'arabe','1AM A'],[0,'10:00',1,'fr','1AM A'],
+ [1,'08:00',3,'math','1AM A'],[1,'09:00',3,'sci','1AM A'],[1,'09:00',3,'hist','2AM B'],
+ [2,'08:00',2,'ang','1AM A'],[2,'10:00',3,'math','1AM A'],[3,'09:00',1,'arabe','1AM A'],[4,'08:00',3,'fr','1AM A']];
+function plage(c){ var d = Agenda.minutes(c[1]); return [[d, d + 60]]; }
+function enConflit(c){ return COURS.some(function(o){ return o !== c && o[0] === c[0] && o[2] === c[2] && Agenda.chevauche(plage(c), plage(o)); }); }
+V.emploi = function(){
+ var jours = ['dim','lun','mar','mer','jeu'], direction = role === 'direction' || role === 'secretariat';
+ var rows = ['08:00','09:00','10:00'].map(function(h){ return ['<bdi>'+h+'</bdi>'].concat(jours.map(function(_,j){
+  return COURS.filter(function(c){ return c[0]===j && c[1]===h && (direction || c[4]==='1AM A'); }).map(function(c){ return '<div class="slot' + (direction && enConflit(c) ? ' bad' : '') + '">' + t(c[3]) + '<br><span class="m">' + cl(c[4]) + ' · ' + t('salle') + ' <bdi>' + c[2] + '</bdi></span></div>'; }).join('');
+ })); });
+ return (direction ? '<p class="card bad">' + t('conflit') + '</p>' : '') + card(cl('1AM A'), table([t('heure')].concat(jours.map(t)), rows));
+};
+V.appel = function(){
+ var rows = [0,1,4].map(function(i){ return [n(i), '<select aria-label="'+n(i)+'"><option>'+t('present')+'</option><option>'+t('absent')+'</option><option>'+t('retard')+'</option></select>']; });
+ return card(t('seance'), table([t('nom'),t('etat')], rows) + '<p class="row">' + btn('enreg',1) + btn('scanner') + '</p>');
+};
+/* matière, coef, contrôle, devoir, composition */
+var NOTES = [['math',4,15,13,14],['arabe',4,16,15,15.5],['fr',3,12,11,13],['sci',2,17,14,15],['hist',2,13,14,12]];
+function moyM(r){ return (r[2] + r[3] + 2 * r[4]) / 4; }
+function moyG(){ var s = 0, c = 0; NOTES.forEach(function(r){ s += moyM(r) * r[1]; c += r[1]; }); return s / c; }
+V.notes = function(){
+ var rows = NOTES.map(function(r){ var m = moyM(r); return [t(r[0]), '<bdi>'+r[1]+'</bdi>'].concat([r[2],r[3],r[4]].map(function(v){ return role === 'enseignant' && r[0]==='math' ? '<input class="n" inputmode="decimal" value="'+v+'" aria-label="'+t(r[0])+'">' : '<bdi>'+v+'</bdi>'; }), [num(m)]); });
+ var vu = role === 'parent';
+ return card(n(1) + ' · ' + cl('1AM A') + ' · ' + t('trim'), '<p>' + (vu ? tag('ok','publie') : tag('warn','brouillon')) + '</p>' + table([t('notes').split(' ')[0],t('coef'),t('cc'),t('dev'),t('compo'),t('moy')], rows) +
+  '<p class="k">' + t('mg') + ' : ' + num(moyG()) + ' <bdi class="m">/ 20</bdi></p><p class="m">' + t('regle') + '</p><p class="row">' + (role === 'direction' ? btn('publier',1) : role === 'enseignant' ? btn('saisie',1) : '') + (role !== 'enseignant' ? btn('imprimer') : '') + '</p>');
+};
+V.frais = function(){
+ var rows = [['05/09/2026',18000,'ok','paye'],['05/10/2026',12000,'ok','paye'],['05/11/2026',12000,'warn','partiel'],['05/12/2026',12000,'bad','enretard'],['05/01/2027',12000,'','avenir']].map(function(r){ return ['<bdi>'+r[0]+'</bdi>', money(r[1]), tag(r[2],r[3])]; });
+ var saisie = role === 'direction' || role === 'secretariat' || role === 'comptable';
+ return card(n(1) + ' · ' + cl('1AM A'), table([t('echeance'),t('montant'),t('etat')], rows) + '<p><b>' + t('reste') + ' : ' + money(30000) + '</b></p>' + (saisie ? '<p class="row">' + btn('encaisser',1) + btn('rappel') + '</p>' : '')) +
+  card(t('recu'), '<p>' + money(6000) + ' · ' + t('especes') + ' · <bdi>07/11/2026</bdi></p><p class="m">' + t('annulable') + '</p>');
+};
+V.suivi = function(){
+ return '<div class="g">' + kpi('presences','<bdi>96 %</bdi>') + kpi('publies', num(moyG())) + kpi('reste', money(30000)) + '</div>' + card(n(1) + ' · ' + cl('1AM A'), '<p>' + tag('warn','retard') + ' <bdi>14/12/2026</bdi></p><p class="row">' + btn('justifierb',1) + '</p>') + card(t('annonces'), '<p>' + t('a1') + '</p><p>' + t('a2') + '</p>');
+};
+V.annonces = function(){
+ var ecrit = role !== 'parent';
+ return (ecrit ? '<p class="row">' + btn('nouvelle',1) + '</p>' : '') + card(t('a1'), ecrit ? '<p class="m">' + t('lu') + '</p>' : '') + card(t('a2'), '');
+};
+
+function rendre(){
+ var menu = ROLES[role];
+ if (menu.indexOf(ecran) < 0) ecran = menu[0];
+ document.getElementById('ecole').textContent = t('ecole');
+ document.getElementById('fictif').textContent = t('fictif');
+ document.getElementById('lrole').textContent = t('role');
+ var s = document.getElementById('role');
+ s.innerHTML = Object.keys(ROLES).map(function(r){ return '<option value="'+r+'"'+(r===role?' selected':'')+'>'+t(r)+'</option>'; }).join('');
+ var nav = document.getElementById('nav');
+ nav.hidden = role === 'public';
+ nav.innerHTML = role === 'public' ? '' : menu.map(function(e){ return '<button type="button" data-e="'+e+'"'+(e===ecran?' aria-current="page"':'')+'>'+t(e)+'</button>'; }).join('');
+ document.getElementById('vue').innerHTML = (role === 'public' ? '' : '<h1>' + t(ecran) + '</h1>') + (message ? '<p class="card ok" role="status">' + t(message) + '</p>' : '') + V[ecran]();
+}
+document.getElementById('role').addEventListener('change', function(){ role = this.value; message = ''; rendre(); });
+document.addEventListener('click', function(ev){
+ var e = ev.target.closest('[data-e]');
+ if (e) { ecran = e.dataset.e; message = ''; rendre(); return; }
+ if (ev.target.closest('[data-act]')) { message = 'fait'; rendre(); }
+});
+/* le message générique couvre toutes les actions de la maquette */
+D.fait = ['Action simulée : rien n’est enregistré dans la maquette.','Simulated action: nothing is saved in the mock-up.','إجراء تجريبي: لا يتم حفظ أي شيء في النموذج.'];
+
+BasDePage.monter({
+  nom: 'Nibras', version: 'maquette 1',
+  copyright: '© 2026 JawlaDev — Tous droits réservés',
+  copyrightLien: { texte: 'JawlaDev', href: 'https://jawladev.com' },
+  langues: [['fr','Français'],['ar','العربية'],['en','English']], langue: 'fr', cle: 'nibras',
+  surLangue: function(code){ L = code; rendre(); }
+});
+L = document.documentElement.lang || 'fr';
+rendre();
+</script>
+</body>
+</html>
