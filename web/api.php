@@ -16,7 +16,7 @@ try {
     if (!is_array($b)) throw new Refus('corps', 400);
     $action = is_string($b['action'] ?? null) ? $b['action'] : '';
     // Seules ces listes sont admises ; toute autre valeur est simple.
-    $listes = ['compteCreer' => 'roles', 'compteModifier' => 'roles', 'tempsRegler' => 'jours', 'appelEnregistrer' => 'presences'];
+    $listes = ['compteCreer' => 'roles', 'compteModifier' => 'roles', 'tempsRegler' => 'jours', 'appelEnregistrer' => 'presences', 'notesSaisir' => 'notes', 'appreciationsEnregistrer' => 'textes'];
     foreach ($b as $k => $v) if (!is_scalar($v) && $v !== null && $k !== ($listes[$action] ?? '')) throw new Refus('corps', 400);
     // Anti-CSRF : tout appel sauf la lecture de la session porte le jeton de la session.
     if ($action !== 'moi' && !hash_equals((string)($_SESSION['csrf'] ?? ''), (string)($_SERVER['HTTP_X_CSRF'] ?? "\0"))) throw new Refus('session', 401);

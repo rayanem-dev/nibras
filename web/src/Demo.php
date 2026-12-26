@@ -101,5 +101,17 @@ final class Demo
         foreach (q('SELECT eleve_id FROM inscriptions WHERE ecole_id = ? AND classe_id = ? ORDER BY eleve_id', [$e, $cl[0]])->fetchAll(PDO::FETCH_COLUMN) as $i => $x) {
             q('INSERT INTO presences (ecole_id, seance_id, eleve_id, etat) VALUES (?, ?, ?, ?)', [$e, $z, $x, $i ? 'retard' : 'absent']);
         }
+        // Notes fictives de la première période pour 1AM A, publiées : la démonstration parent montre un bulletin.
+        foreach ([[$cl[1], $mat[2], $prof2], [$cl[1], $mat[1], $prof2]] as [$c, $m, $n]) Ecole::enregistrer($e, 'affectations', ['classe_id' => $c, 'matiere_id' => $m, 'enseignant_id' => $n]);
+        $dir = ['id' => $comptes['direction'], 'ecole_id' => $e, 'roles' => ['direction']];
+        $ctx = Notes::contexte($dir);
+        $periode = $ctx['periodes'][0]['id'];
+        $inscrits = q('SELECT eleve_id FROM inscriptions WHERE ecole_id = ? AND classe_id = ? ORDER BY eleve_id', [$e, $cl[1]])->fetchAll(PDO::FETCH_COLUMN);
+        foreach ([$mat[0], $mat[1], $mat[2]] as $i => $m) foreach ([0, 2] as $k) {
+            $ev = Notes::enregistrerEvaluation($dir, ['classe_id' => $cl[1], 'matiere_id' => $m, 'periode_id' => $periode, 'type_id' => $ctx['types'][$k]['id'], 'date' => "$debut-10-1$k"]);
+            foreach ($inscrits as $j => $x) q('INSERT INTO notes (ecole_id, evaluation_id, eleve_id, note) VALUES (?, ?, ?, ?)', [$e, $ev, $x, [15.5, 12, 13.25, 17][($i + $k + $j) % 4]]);
+        }
+        q('INSERT INTO appreciations (ecole_id, eleve_id, periode_id, matiere_id, texte) VALUES (?, ?, ?, 0, ?)', [$e, $inscrits[0], $periode, 'Bon trimestre, continuez ainsi.']);
+        Notes::changerEtat($dir, ['classe_id' => $cl[1], 'periode_id' => $periode, 'etat' => 'publie']);
     }
 }

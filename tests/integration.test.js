@@ -198,6 +198,53 @@ test('socle', async t => {
     assert.ok((await dirA.api('grille')).creneaux.some(x => x.id === k.id));
     assert.ok((await dirA.api('absences', { du: hier, au: jour })).absences.length);
   });
+  await t.test('lot 4 : notes, circuit de validation, bulletins et droits', async () => {
+    const ctx = await dirA.api('notesContexte'); assert.strictEqual(ctx.periodes.length, 3); assert.strictEqual(ctx.types.length, 3);
+    const c = ctx.classes.find(x => x.matieres.length), m = c.matieres[0].id, periode = ctx.periodes[0].id, ref = { classe_id: c.id, periode_id: periode };
+    const eleves = (await dirA.api('eleves')).eleves.filter(e => e.classe_id === c.id), un = eleves[0].id;
+    const cp = (await prof.api('notesContexte')).classes; assert.ok(cp.length && cp.every(x => x.matieres.every(y => y.id === m)));
+    const ev = await prof.api('evaluationEnregistrer', { ...ref, matiere_id: m, type_id: ctx.types[0].id, date: '2026-10-01' }); assert.ok(ev.ok, ev.err);
+    const ev2 = await prof.api('evaluationEnregistrer', { ...ref, matiere_id: m, type_id: ctx.types[2].id, date: '2026-10-15' });
+    assert.strictEqual((await prof.api('notesSaisir', { id: ev.id, notes: [{ id: un, note: '21', absent: 'non' }] })).err, 'note');
+    assert.strictEqual((await prof.api('notesSaisir', { id: ev.id, notes: [{ id: 999999, note: '1' }] })).code, 404);
+    assert.ok((await prof.api('notesSaisir', { id: ev.id, notes: [{ id: un, note: '12' }] })).ok);
+    assert.ok((await prof.api('notesSaisir', { id: ev2.id, notes: [{ id: un, note: '15,50' }] })).ok);
+    const autre = (await dirA.api('enregistrer', { liste: 'matieres', nom: 'Histoire' })).id;
+    assert.strictEqual((await prof.api('evaluationEnregistrer', { ...ref, matiere_id: autre, type_id: ctx.types[0].id, date: '2026-10-01' })).code, 404);
+    assert.strictEqual((await dirB.api('evaluation', { id: ev.id })).code, 404);
+    assert.strictEqual((await dirB.api('bulletin', { eleve_id: un, periode_id: periode })).code, 404);
+    for (const a of ['notesEtat', 'notesRegler']) assert.strictEqual((await prof.api(a, ref)).code, 403, a);
+    assert.strictEqual((await prof.api('enregistrer', { liste: 'types_eval', nom: 'X', poids: 1 })).code, 403);
+    assert.strictEqual((await prof.api('bulletin', { eleve_id: un, periode_id: periode })).code, 404);
+    // moyenne : (12×1 + 15,5×2) / 3
+    assert.strictEqual((await dirA.api('notesClasse', ref)).moyennes.find(x => x.eleve_id === un).generale, 14.33);
+    assert.ok((await prof.api('appreciationsEnregistrer', { ...ref, matiere_id: m, textes: [{ id: un, texte: 'Bien' }] })).ok);
+    // validation : l'enseignant ne saisit plus
+    assert.ok((await dirA.api('notesEtat', { ...ref, etat: 'valide' })).ok);
+    assert.strictEqual((await prof.api('notesSaisir', { id: ev.id, notes: [{ id: un, note: '20' }] })).err, 'notes_closes');
+    // parent : rien avant publication, puis le sien seulement
+    const inv = await dirA.api('compteCreer', { identifiant: 'parent4', nom: 'Parent Quatre', roles: ['parent'] });
+    const par = client(s.base); await par.api('moi'); await par.api('motdepasse', { jeton: jeton(inv.lien), mot_de_passe: MDP }); await par.connecter(A.code, 'parent4', MDP);
+    const idPar = (await dirA.api('comptesLies', { role: 'parent' })).comptes.find(x => x.identifiant === 'parent4').id;
+    assert.ok((await dirA.api('responsableEnregistrer', { eleve_id: un, nom: 'Parent Quatre', lien: 'pere', utilisateur_id: idPar })).ok);
+    assert.strictEqual((await par.api('bulletin', { eleve_id: un, periode_id: periode })).code, 404);
+    assert.ok((await dirA.api('notesEtat', { ...ref, etat: 'publie' })).ok);
+    assert.strictEqual((await par.api('bulletins')).bulletins.length, 1);
+    const b = (await par.api('bulletin', { eleve_id: un, periode_id: periode })).bulletin; assert.strictEqual(b.generale, 14.33); assert.strictEqual(b.matieres.find(x => x.appreciation).appreciation, 'Bien');
+    assert.strictEqual((await par.api('bulletin', { eleve_id: eleves[1].id, periode_id: periode })).code, 404);
+    for (const a of ['notesContexte', 'notesClasse', 'evaluation']) assert.strictEqual((await par.api(a, { ...ref, id: ev.id })).code, 403, a);
+    // correction après publication : le bulletin remis ne change qu'à la réédition, et la correction est tracée
+    assert.ok((await dirA.api('notesSaisir', { id: ev.id, notes: [{ id: un, note: '18' }] })).ok);
+    assert.strictEqual((await par.api('bulletin', { eleve_id: un, periode_id: periode })).bulletin.generale, 14.33);
+    await dirA.api('notesEtat', { ...ref, etat: 'publie' });
+    assert.strictEqual((await par.api('bulletin', { eleve_id: un, periode_id: periode })).bulletin.generale, 16.33);
+    assert.ok((await dirA.api('journal')).journal.some(j => j.action === 'note_corrigee'));
+    const sv = (await dirA.api('sauvegarder')).sauvegarde;
+    await dirA.api('notesEtat', { ...ref, etat: 'saisie' });
+    assert.strictEqual((await par.api('bulletins')).bulletins.length, 0);
+    assert.ok((await dirA.api('restaurer', { id: sv.id, confirme: A.code })).ok);
+    assert.strictEqual((await dirA.api('bulletin', { eleve_id: un, periode_id: periode })).publie, true);
+  });
   await t.test('démonstration : cinq rôles, actions bloquées, invisible ailleurs', async () => {
     const c = client(s.base); const r = await c.connecter('DEMO', 'demo', 'demo'); assert.strictEqual(r.utilisateur.demo, true);
     assert.strictEqual((await c.api('eleves')).eleves.length, 6);
@@ -207,6 +254,9 @@ test('socle', async t => {
     }
     await c.api('demoRole', { role: 'enseignant' });
     assert.ok((await c.api('seances')).seances.length && (await c.api('grille')).creneaux.length);
+    await c.api('demoRole', { role: 'parent' });
+    const bul = (await c.api('bulletins')).bulletins; assert.ok(bul.length);
+    assert.ok((await c.api('bulletin', { eleve_id: bul[0].eleve_id, periode_id: bul[0].periode_id })).bulletin.generale > 0);
     await c.api('demoRole', { role: 'comptable' });
     for (const a of ['grille', 'seances']) assert.strictEqual((await c.api(a)).code, 403, a);
     await c.api('demoRole', { role: 'parent' });

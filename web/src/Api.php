@@ -17,6 +17,9 @@ final class Api
         'demoRole' => ['connecte', false],
         'grille' => ['membre', false], 'creneauEnregistrer' => ['bureau', true], 'creneauSupprimer' => ['bureau', true], 'tempsRegler' => ['direction', true],
         'seances' => ['membre', false], 'appel' => ['membre', false], 'appelEnregistrer' => ['membre', true],
+        'notesContexte' => ['membre', false], 'notesClasse' => ['membre', false], 'evaluation' => ['membre', false], 'evaluationEnregistrer' => ['membre', true], 'evaluationSupprimer' => ['membre', true],
+        'notesSaisir' => ['membre', true], 'appreciations' => ['membre', false], 'appreciationsEnregistrer' => ['membre', true], 'notesEtat' => ['direction', true], 'notesRegler' => ['direction', true],
+        'bulletins' => ['membre', false], 'bulletin' => ['membre', false],
         'absences' => ['bureau', false], 'justifier' => ['bureau', true], 'cartes' => ['bureau', true], 'carteRenouveler' => ['bureau', true],
         'ecoles' => ['editeur', false], 'ecoleCreer' => ['editeur', true], 'ecoleLicence' => ['editeur', true], 'ecoleLien' => ['editeur', true],
     ];
@@ -279,6 +282,7 @@ final class Api
     {
         $e = self::ecole($u);
         $nom = (string)($b['liste'] ?? '');
+        self::reglageDirection($u, $nom);
         // Relier un compte à une fiche ouvre l'accès à des données d'élèves : réservé à la direction.
         if ($nom === 'enseignants' && !in_array('direction', $u['roles'], true)) {
             $b['utilisateur_id'] = (string)q('SELECT utilisateur_id FROM enseignants WHERE id = ? AND ecole_id = ?', [(int)($b['id'] ?? 0), $e])->fetchColumn();
@@ -291,9 +295,15 @@ final class Api
     private static function supprimer(array $b, array $u): array
     {
         $e = self::ecole($u);
+        self::reglageDirection($u, (string)($b['liste'] ?? ''));
         Ecole::supprimer($e, (string)($b['liste'] ?? ''), (int)($b['id'] ?? 0));
         journal($e, $u['id'], 'structure', $b['liste'] . ':' . (int)$b['id']);
         return [];
+    }
+
+    private static function reglageDirection(array $u, string $liste): void
+    {
+        if (in_array($liste, ['periodes', 'types_eval'], true) && !in_array('direction', $u['roles'], true)) throw new Refus('interdit', 403);
     }
 
     private static function eleves(array $b, array $u): array { self::ecole($u); return ['eleves' => Ecole::eleves($u)]; }
@@ -417,6 +427,43 @@ final class Api
         journal($e, $u['id'], 'carte', 'eleve:' . (int)$b['eleve_id']);
         return [];
     }
+
+    // ----- notes et bulletins -----
+    private static function notesContexte(array $b, array $u): array { self::ecole($u); return Notes::contexte($u); }
+    private static function notesClasse(array $b, array $u): array { self::ecole($u); return Notes::vueClasse($u, $b); }
+    private static function evaluation(array $b, array $u): array { self::ecole($u); return Notes::evaluation($u, (int)($b['id'] ?? 0)); }
+
+    private static function evaluationEnregistrer(array $b, array $u): array
+    {
+        $e = self::ecole($u);
+        $id = Notes::enregistrerEvaluation($u, $b);
+        journal($e, $u['id'], 'evaluation', 'evaluation:' . $id);
+        return ['id' => $id];
+    }
+
+    private static function evaluationSupprimer(array $b, array $u): array
+    {
+        $e = self::ecole($u);
+        Notes::supprimerEvaluation($u, (int)($b['id'] ?? 0));
+        journal($e, $u['id'], 'evaluation', 'evaluation:' . (int)$b['id']);
+        return [];
+    }
+
+    private static function notesSaisir(array $b, array $u): array { self::ecole($u); Notes::saisir($u, $b); return []; }
+    private static function appreciations(array $b, array $u): array { self::ecole($u); return Notes::appreciations($u, $b); }
+    private static function appreciationsEnregistrer(array $b, array $u): array { self::ecole($u); Notes::enregistrerAppreciations($u, $b); return []; }
+    private static function notesEtat(array $b, array $u): array { self::ecole($u); Notes::changerEtat($u, $b); return []; }
+
+    private static function notesRegler(array $b, array $u): array
+    {
+        $e = self::ecole($u);
+        Notes::regler($e, $b);
+        journal($e, $u['id'], 'notes_reglages');
+        return [];
+    }
+
+    private static function bulletins(array $b, array $u): array { self::ecole($u); return ['bulletins' => Notes::bulletinsPublies($u)]; }
+    private static function bulletin(array $b, array $u): array { self::ecole($u); return Notes::bulletin($u, (int)($b['eleve_id'] ?? 0), (int)($b['periode_id'] ?? 0)); }
 
     // ----- éditeur : clients et licences, aucune donnée d'élève -----
     private static function ecoles(): array

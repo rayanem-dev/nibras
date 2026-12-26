@@ -61,5 +61,8 @@ video{width:100%;max-width:360px;border-radius:8px}
 .qr{width:150px;height:150px}
 @media print{header,nav,footer,#bandeau,#lien,#flash,.demo,.sans-impression,.ligne,.bdp,.bdp-prefs,[class^=naim],[class^=bdp]{display:none!important}
 body{background:#fff;color:#000}.semaine{grid-template-columns:repeat(5,1fr);font-size:11px}}
+.saisie-note{display:grid;grid-template-columns:1fr 5.5em minmax(0,9em);gap:6px;align-items:center;border-top:1px solid var(--line);padding:6px 0}
+.saisie-note input,.saisie-note select{min-width:0;width:100%}
+.bulletin table{width:100%}.generale{font-size:18px;font-weight:700}
 #bandeau{background:var(--warnbg);color:var(--warn);max-width:1000px;margin:12px auto 0}
 .casse{overflow-wrap:anywhere}

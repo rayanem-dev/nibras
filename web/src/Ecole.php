@@ -8,6 +8,8 @@ final class Ecole
 {
     /** Listes simples : champ => [type, obligatoire, argument]. « ref » = identifiant d'une ligne de la même école. */
     const LISTES = [
+        'periodes' => ['annee_id' => ['ref', true, 'annees'], 'nom' => ['texte', true, 40], 'ordre' => ['entier', false, 20]],
+        'types_eval' => ['nom' => ['texte', true, 40], 'poids' => ['entier', true, 10]],
         'disponibilites' => ['enseignant_id' => ['ref', true, 'enseignants'], 'jour' => ['choix', true, ['0', '1', '2', '3', '4', '5', '6']], 'debut' => ['heure', true], 'fin' => ['heure', true]],
         'annees' => ['libelle' => ['texte', true, 20], 'debut' => ['date', true], 'fin' => ['date', true], 'active' => ['oui', false]],
         'niveaux' => ['cycle' => ['choix', true, ['maternelle', 'primaire', 'moyen', 'secondaire']], 'nom' => ['texte', true, 40], 'ordre' => ['entier', false, 1000]],
@@ -88,7 +90,7 @@ final class Ecole
     public static function lister(int $e, string $liste): array
     {
         if (!isset(self::LISTES[$liste])) throw new Refus('action', 404);
-        $ordre = ['annees' => 'debut DESC', 'niveaux' => 'ordre, nom', 'coefficients' => 'niveau_id, matiere_id', 'affectations' => 'classe_id, matiere_id', 'disponibilites' => 'enseignant_id, jour, debut'][$liste] ?? 'nom';
+        $ordre = ['annees' => 'debut DESC', 'niveaux' => 'ordre, nom', 'coefficients' => 'niveau_id, matiere_id', 'affectations' => 'classe_id, matiere_id', 'disponibilites' => 'enseignant_id, jour, debut', 'periodes' => 'annee_id, ordre', 'types_eval' => 'id'][$liste] ?? 'nom';
         return q("SELECT * FROM `$liste` WHERE ecole_id = ? ORDER BY $ordre", [$e])->fetchAll();
     }
 
@@ -97,7 +99,8 @@ final class Ecole
         if (!isset(self::LISTES[$liste])) throw new Refus('action', 404);
         $d = self::lire($e, self::LISTES[$liste], $b);
         if ($liste === 'annees' && $d['fin'] <= $d['debut']) throw new Refus('date', 422);
-        if ($liste === 'niveaux') $d['ordre'] ??= 0;
+        if ($liste === 'niveaux' || $liste === 'periodes') $d['ordre'] ??= 0;
+        if ($liste === 'types_eval' && !$d['poids']) throw new Refus('nombre', 422);
         if ($liste === 'disponibilites' && $d['fin'] <= $d['debut']) throw new Refus('heure', 422);
         $id = self::ecrire($liste, $e, (int)($b['id'] ?? 0), $d);
         if ($liste === 'annees' && $d['active']) q('UPDATE annees SET active = 0 WHERE ecole_id = ? AND id <> ?', [$e, $id]); // une seule année active
@@ -287,7 +290,8 @@ final class Ecole
             return ['eleve' => $x,
                 'inscriptions' => q('SELECT a.libelle AS annee, c.nom AS classe FROM inscriptions i JOIN annees a ON a.id = i.annee_id JOIN classes c ON c.id = i.classe_id WHERE i.eleve_id = ? AND i.ecole_id = ?', [$eleve, $e])->fetchAll(),
                 'responsables' => q('SELECT r.nom, r.telephone, r.email, er.lien, er.recuperation, er.payeur FROM eleve_responsable er JOIN responsables r ON r.id = er.responsable_id WHERE er.eleve_id = ? AND er.ecole_id = ?', [$eleve, $e])->fetchAll(),
-                'absences' => Temps::absencesEleve($e, $eleve)];
+                'absences' => Temps::absencesEleve($e, $eleve),
+                'bulletins' => array_map(fn($x) => json_decode($x, true), q('SELECT donnees FROM bulletins WHERE eleve_id = ? AND ecole_id = ?', [$eleve, $e])->fetchAll(PDO::FETCH_COLUMN))];
         }
         $d = ['comptes' => q('SELECT id, identifiant, nom, email, actif FROM utilisateurs WHERE ecole_id = ?', [$e])->fetchAll()];
         foreach ($tables as $t) $d[$t] = q("SELECT * FROM `$t` WHERE ecole_id = ?", [$e])->fetchAll();

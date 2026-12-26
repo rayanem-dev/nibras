@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "appli": "nibras",
- "version": "2026.12.26.3",
+ "version": "2026.12.26.4",
  "passages": [
   {
    "id": "connexion",
@@ -337,6 +337,54 @@
    "titre": "طباعة بطاقات المناداة",
    "texte": "في «المناداة» افتح «بطاقات QR» واختر القسم واطبع. لا تحمل البطاقة أي معطيات شخصية. البطاقة الضائعة تُستبدل ولا تعود القديمة صالحة.",
    "url": "#/aide/cartes",
+   "audience": "responsable"
+  },
+  {
+   "id": "notes",
+   "langue": "fr",
+   "titre": "Saisir les notes",
+   "texte": "Dans « Notes », choisissez la classe et la période, ajoutez une évaluation puis saisissez les notes. Une case vide n'est pas un zéro. Après la validation par la direction, la saisie est fermée.",
+   "url": "#/aide/notes",
+   "audience": "utilisateur"
+  },
+  {
+   "id": "notes",
+   "langue": "en",
+   "titre": "Enter grades",
+   "texte": "In “Grades”, choose the class and term, add an assessment and type the grades. An empty box is not a zero. After management validates, entry is closed.",
+   "url": "#/aide/notes",
+   "audience": "utilisateur"
+  },
+  {
+   "id": "notes",
+   "langue": "ar",
+   "titre": "حجز النقاط",
+   "texte": "في «النقاط» اختر القسم والفترة، أضف تقويماً ثم احجز النقاط. الخانة الفارغة ليست صفراً. بعد مصادقة الإدارة يُغلق الحجز.",
+   "url": "#/aide/notes",
+   "audience": "utilisateur"
+  },
+  {
+   "id": "bulletins",
+   "langue": "fr",
+   "titre": "Valider et publier les bulletins",
+   "texte": "La direction valide les notes d'une classe, puis publie : les parents voient alors les bulletins. Après une correction, « Rééditer » produit un nouveau bulletin daté.",
+   "url": "#/aide/bulletins",
+   "audience": "responsable"
+  },
+  {
+   "id": "bulletins",
+   "langue": "en",
+   "titre": "Validate and publish report cards",
+   "texte": "Management validates a class's grades, then publishes: parents can then see the report cards. After a correction, “Reissue” produces a new dated report card.",
+   "url": "#/aide/bulletins",
+   "audience": "responsable"
+  },
+  {
+   "id": "bulletins",
+   "langue": "ar",
+   "titre": "المصادقة على الكشوف ونشرها",
+   "texte": "تصادق الإدارة على نقاط القسم ثم تنشر، فيرى الأولياء الكشوف. بعد أي تصحيح ينتج «إعادة الإصدار» كشفاً جديداً مؤرخاً.",
+   "url": "#/aide/bulletins",
    "audience": "responsable"
   }
  ]

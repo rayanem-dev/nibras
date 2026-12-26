@@ -26,15 +26,20 @@ const MDP = 'mot-de-passe-d-essai';
   const feuille = `appel/${classe}_${aujourdhui}_c${cours}`;
   await dir.api('appelEnregistrer', { classe_id: classe, date: aujourdhui, cle: 'c' + cours, presences: [{ id: eleve, etat: 'absent' }] });
 
+  await dir.api('enregistrer', { liste: 'coefficients', niveau_id: niveau, matiere_id: matiere, coefficient: 4 });
+  const ctx = await dir.api('notesContexte'), periode = ctx.periodes[0].id;
+  const eval_ = (await dir.api('evaluationEnregistrer', { classe_id: classe, matiere_id: matiere, periode_id: periode, type_id: ctx.types[0].id, date: aujourdhui })).id;
+  await dir.api('notesSaisir', { id: eval_, notes: [{ id: eleve, note: '14' }] });
+
   const demo = ['', 'eleves', 'aide'];
   const profils = {
-    demoBureau: [['DEMO', 'demo', 'demo'], [...demo, 'structure', 'enseignants', 'emploi', 'appel', 'appel/cartes', 'absences', 'journal', 'eleve/nouveau', 'importer']],
-    demoProf: [['DEMO', 'demo-prof', 'demo'], [...demo, 'structure', 'emploi', 'appel']],
-    demoParent: [['DEMO', 'demo-parent', 'demo'], [...demo, 'emploi']],
+    demoBureau: [['DEMO', 'demo', 'demo'], [...demo, 'structure', 'enseignants', 'emploi', 'appel', 'appel/cartes', 'absences', 'notes', 'bulletins', 'journal', 'eleve/nouveau', 'importer']],
+    demoProf: [['DEMO', 'demo-prof', 'demo'], [...demo, 'structure', 'emploi', 'appel', 'notes']],
+    demoParent: [['DEMO', 'demo-parent', 'demo'], [...demo, 'emploi', 'bulletins']],
     demoComptable: [['DEMO', 'demo-comptable', 'demo'], demo],
     visiteur: [null, ['', 'oublie', 'aide', 'nouveautes', 'confidentialite', 'motdepasse/inconnu']],
     editeur: [['ADMIN', ADMIN.identifiant, ADMIN.mdp], ['', 'ecoles', 'sauvegardes', 'compte', 'aide']],
-    direction: [[e.code, 'direction', MDP], ['', 'eleves', `eleve/${eleve}`, 'eleve/nouveau', 'importer', 'structure', 'enseignants', 'emploi', 'appel', feuille, 'appel/cartes', 'absences', 'comptes', 'reglages', 'sauvegardes', 'journal', 'compte', 'aide', 'nouveautes']],
+    direction: [[e.code, 'direction', MDP], ['', 'eleves', `eleve/${eleve}`, 'eleve/nouveau', 'importer', 'structure', 'enseignants', 'emploi', 'appel', feuille, 'appel/cartes', 'absences', 'notes', `notes/e_${eval_}`, `notes/a_${classe}_${periode}_0`, 'bulletins', `bulletins/${eleve}_${periode}`, 'comptes', 'reglages', 'sauvegardes', 'journal', 'compte', 'aide', 'nouveautes']],
     enseignant: [[e.code, 'prof', MDP], ['', 'eleves', 'structure', 'compte', 'aide']],
   };
   const navigateur = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
@@ -68,11 +73,13 @@ const MDP = 'mot-de-passe-d-essai';
             const fixes = [...document.querySelectorAll('body *')].filter(x => ['fixed', 'sticky'].includes(getComputedStyle(x).position) && x.getBoundingClientRect().width > 0 && getComputedStyle(x).visibility !== 'hidden' && getComputedStyle(x).pointerEvents !== 'none');
             const chocs = [];
             fixes.forEach((a, i) => fixes.slice(i + 1).forEach(b => { if (a.contains(b) || b.contains(a)) return; const r = a.getBoundingClientRect(), q = b.getBoundingClientRect(); if (r.left < q.right && q.left < r.right && r.top < q.bottom && q.top < r.bottom) chocs.push(a.className + ' / ' + b.className); }));
-            return { deborde: document.documentElement.scrollWidth - innerWidth, chocs, dir: document.documentElement.dir, sale: /undefined|NaN|err_|\[object/.test(document.querySelector('main').innerText), vide: !document.querySelector('main').innerText.trim() };
+            return { deborde: document.documentElement.scrollWidth - innerWidth, chocs, dir: document.documentElement.dir, sale: /undefined|\bnull\b|NaN|err_|\[object/.test(document.querySelector('main').innerText), vide: !document.querySelector('main').innerText.trim() };
           });
           if (d.deborde > 0 || d.chocs.length || d.sale || d.vide || d.dir !== (langue === 'ar' ? 'rtl' : 'ltr')) problemes.push(`${ou} : ${JSON.stringify(d)}`);
           if (process.env.CAPTURES && langue === 'ar' && theme === 'dark' && largeur === 390 && route === `eleve/${eleve}` && profil === 'direction') await page.screenshot({ path: process.env.CAPTURES + '/dossier-ar.png', fullPage: true });
           if (process.env.CAPTURES && langue === 'fr' && theme === 'light' && largeur === 1280 && route === 'eleves' && profil === 'demoBureau') await page.screenshot({ path: process.env.CAPTURES + '/eleves.png' });
+          if (process.env.CAPTURES && langue === 'ar' && theme === 'light' && largeur === 1280 && route === `bulletins/${eleve}_${periode}` && profil === 'direction') await page.screenshot({ path: process.env.CAPTURES + '/bulletin-ar.png' });
+          if (process.env.CAPTURES && langue === 'fr' && theme === 'light' && largeur === 390 && route === `notes/e_${eval_}` && profil === 'direction') await page.screenshot({ path: process.env.CAPTURES + '/saisie.png' });
           if (process.env.CAPTURES && langue === 'fr' && theme === 'light' && largeur === 390 && route === feuille && profil === 'direction') await page.screenshot({ path: process.env.CAPTURES + '/appel.png' });
           if (process.env.CAPTURES && langue === 'ar' && theme === 'light' && largeur === 1280 && route === 'emploi' && profil === 'demoBureau') await page.screenshot({ path: process.env.CAPTURES + '/emploi-ar.png' });
           if (process.env.CAPTURES && langue === 'fr' && theme === 'light' && largeur === 1280 && route === 'appel/cartes' && profil === 'direction') await page.screenshot({ path: process.env.CAPTURES + '/cartes.png' });

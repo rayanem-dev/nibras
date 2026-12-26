@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 date_default_timezone_set('Africa/Algiers');
-foreach (['multisite_core', 'Detection', 'Sauvegardes', 'Comptes', 'Adaptateur', 'JawlaAdmin', 'Creneaux', 'Ecole', 'Temps', 'Demo'] as $f) require __DIR__ . '/' . $f . '.php';
+foreach (['multisite_core', 'Detection', 'Sauvegardes', 'Comptes', 'Adaptateur', 'JawlaAdmin', 'Creneaux', 'Ecole', 'Temps', 'Notes', 'Demo'] as $f) require __DIR__ . '/' . $f . '.php';
 
 const DELAI_GRACE = 15; // jours de lecture seule après la fin d'une licence (valeur à confirmer par le propriétaire)
 const ROLES = ['direction', 'secretariat', 'enseignant', 'comptable', 'parent'];

@@ -1,6 +1,6 @@
 'use strict';
 /* Nibras : interface. Le texte des données est toujours posé par textContent (jamais innerHTML). */
-var VERSION = '2026.12.26.3';
+var VERSION = '2026.12.26.4';
 var L = 'fr', ME = null, CSRF = '', FLASH = null, RENDU = 0;
 var $ = function (s) { return document.querySelector(s); };
 function t(k) { var x = TEXTES[k]; return x ? x[{ fr: 0, en: 1, ar: 2 }[L]] : k; }
@@ -186,9 +186,10 @@ function menu() {
   if (ME.editeur) return ['accueil', 'ecoles', 'sauvegardes', 'compte', 'aide'];
   if (ME.licence && ME.licence.etat === 'suspendu') return ['accueil'];
   var m = ['accueil', 'eleves'];
-  if (bureau()) m.push('structure', 'enseignants', 'emploi', 'appel', 'absences');
-  else if (est('enseignant')) m.push('structure', 'emploi', 'appel');
+  if (bureau()) m.push('structure', 'enseignants', 'emploi', 'appel', 'absences', 'notes', 'bulletins');
+  else if (est('enseignant')) m.push('structure', 'emploi', 'appel', 'notes');
   else if (est('parent')) m.push('emploi');
+  if (!bureau() && est('parent')) m.push('bulletins');
   if (est('direction')) m = m.concat(ME.demo ? ['journal'] : ['comptes', 'reglages', 'sauvegardes', 'journal']);
   return m.concat(ME.demo ? ['aide'] : ['compte', 'aide']);
 }

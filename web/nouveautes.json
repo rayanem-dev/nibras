@@ -1,6 +1,22 @@
 {
  "versions": [
   {
+   "version": "2026.12.26.4",
+   "date": "2026-12-26",
+   "fr": [
+    "Notes et appréciations : périodes, types d'évaluation et barèmes réglables.",
+    "Validation puis publication des bulletins, en français, en arabe ou bilingues."
+   ],
+   "en": [
+    "Grades and comments: adjustable terms, assessment types and scales.",
+    "Validation then publication of report cards, in French, Arabic or bilingual."
+   ],
+   "ar": [
+    "النقاط والملاحظات: فترات وأنواع تقويم وسلالم قابلة للضبط.",
+    "المصادقة ثم نشر كشوف النقاط بالفرنسية أو العربية أو باللغتين."
+   ]
+  },
+  {
    "version": "2026.12.26.3",
    "date": "2026-12-26",
    "fr": [

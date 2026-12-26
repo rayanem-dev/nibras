@@ -3,6 +3,8 @@
 
 /* Description des listes : [champ, clé de texte, type, argument]. Le serveur refait tous les contrôles. */
 var LISTES = {
+  periodes: [['annee_id', 'annee', 'ref', 'annees'], ['nom', 'nom', 'text'], ['ordre', 'ordre', 'number']],
+  types_eval: [['nom', 'nom', 'text'], ['poids', 'poids', 'number']],
   disponibilites: [['enseignant_id', 'enseignant', 'ref', 'enseignants'], ['jour', 'jour', 'jour'], ['debut', 'heure_debut', 'heure'], ['fin', 'heure_fin', 'heure']],
   annees: [['libelle', 'annee', 'text'], ['debut', 'debut', 'date'], ['fin', 'fin', 'date'], ['active', 'active', 'oui']],
   niveaux: [['nom', 'nom', 'text'], ['cycle', 'cycle', 'choix', ['maternelle', 'primaire', 'moyen', 'secondaire']], ['ordre', 'ordre', 'number']],
@@ -44,7 +46,7 @@ function bloc(nom, ctx, modifiable) {
   function form(ligne) {
     var champs = defs.filter(function (d) { return d[2] !== 'compte' || est('direction'); }).map(function (d) {
       var v = ligne ? ligne[d[0]] : (d[0] === 'annee_id' ? ((ctx.annees || []).find(function (a) { return Number(a.active); }) || {}).id : null);
-      var requis = ['libelle', 'debut', 'fin', 'cycle', 'niveau_id', 'annee_id', 'matiere_id', 'classe_id', 'coefficient'].indexOf(d[0]) >= 0 || (d[0] === 'nom') || (nom === 'affectations' && d[0] === 'enseignant_id');
+      var requis = ['libelle', 'debut', 'fin', 'cycle', 'niveau_id', 'annee_id', 'matiere_id', 'classe_id', 'coefficient', 'poids'].indexOf(d[0]) >= 0 || (d[0] === 'nom') || (nom === 'affectations' && d[0] === 'enseignant_id');
       if (d[2] === 'jour') return choix(d[1], d[0], [0, 1, 2, 3, 4, 5, 6].map(function (j) { return [j, t('jour' + j)]; }), v, true);
       if (d[2] === 'heure') return champ(d[1], d[0], { type: 'time', required: true, value: hm(v) });
       if (d[2] === 'choix') return choix(d[1], d[0], d[3].map(function (o) { return [o, t(o)]; }), v, requis);
