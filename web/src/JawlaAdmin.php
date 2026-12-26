@@ -126,10 +126,10 @@ final class JawlaAdmin {
     }
     private static function clients(int $now): array {
         return ['api' => 1, 'app' => 'nibras', 'version' => version_app(), 'generated' => date('c', $now),
-            'clients' => array_map([self::class, 'client'], q('SELECT * FROM ecoles ORDER BY id LIMIT 2000')->fetchAll())];
+            'clients' => array_map([self::class, 'client'], q("SELECT * FROM ecoles WHERE code <> 'DEMO' ORDER BY id LIMIT 2000")->fetchAll())];
     }
     private static function ecole(int $id): array {
-        $e = q('SELECT * FROM ecoles WHERE id = ?', [$id])->fetch();
+        $e = q("SELECT * FROM ecoles WHERE id = ? AND code <> 'DEMO'", [$id])->fetch();
         if (!$e) throw new Refus('introuvable', 404);
         return $e;
     }

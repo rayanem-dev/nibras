@@ -13,11 +13,22 @@ const MDP = 'mot-de-passe-d-essai';
   const p = await dir.api('compteCreer', { identifiant: 'prof', nom: 'Prof Fictif', roles: ['enseignant'] });
   await c.api('motdepasse', { jeton: p.lien.split('/').pop(), mot_de_passe: MDP });
 
+  const poser = async (liste, d) => (await dir.api('enregistrer', { liste, ...d })).id;
+  const annee = await poser('annees', { libelle: '2026-2027', debut: '2026-09-01', fin: '2027-06-30', active: 1 }), niveau = await poser('niveaux', { nom: '1AM', cycle: 'moyen' });
+  const classe = await poser('classes', { nom: '1AM A', annee_id: annee, niveau_id: niveau });
+  const eleve = (await dir.api('eleveEnregistrer', { nom: 'Exemple', prenom: 'Lina', sexe: 'f', naissance: '2015-03-12', regime: 'externe', etat: 'inscrit', classe_id: classe, consigne: 'Allergie fictive' })).id;
+  await dir.api('responsableEnregistrer', { eleve_id: eleve, nom: 'Responsable Fictif', lien: 'mere', telephone: '0000 000 000' });
+
+  const demo = ['', 'eleves', 'aide'];
   const profils = {
+    demoBureau: [['DEMO', 'demo', 'demo'], [...demo, 'structure', 'enseignants', 'journal', 'eleve/nouveau', 'importer']],
+    demoProf: [['DEMO', 'demo-prof', 'demo'], [...demo, 'structure']],
+    demoParent: [['DEMO', 'demo-parent', 'demo'], demo],
+    demoComptable: [['DEMO', 'demo-comptable', 'demo'], demo],
     visiteur: [null, ['', 'oublie', 'aide', 'nouveautes', 'confidentialite', 'motdepasse/inconnu']],
     editeur: [['ADMIN', ADMIN.identifiant, ADMIN.mdp], ['', 'ecoles', 'sauvegardes', 'compte', 'aide']],
-    direction: [[e.code, 'direction', MDP], ['', 'comptes', 'reglages', 'sauvegardes', 'journal', 'compte', 'aide', 'nouveautes']],
-    enseignant: [[e.code, 'prof', MDP], ['', 'compte', 'aide']],
+    direction: [[e.code, 'direction', MDP], ['', 'eleves', `eleve/${eleve}`, 'eleve/nouveau', 'importer', 'structure', 'enseignants', 'comptes', 'reglages', 'sauvegardes', 'journal', 'compte', 'aide', 'nouveautes']],
+    enseignant: [[e.code, 'prof', MDP], ['', 'eleves', 'structure', 'compte', 'aide']],
   };
   const navigateur = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
   let ecrans = 0;
@@ -29,7 +40,7 @@ const MDP = 'mot-de-passe-d-essai';
       // themedynamique.json est l'interrupteur facultatif du thème de saison : son absence est normale.
       const facultatif = u => u.endsWith('/themedynamique.json');
       page.on('console', m => m.type() === 'error' && !facultatif(m.location().url || '') && problemes.push(`${ou} : ${m.text()}`));
-      page.on('response', r => r.status() >= 400 && !facultatif(r.url()) && problemes.push(`${ou} : ${r.status()} ${r.url()}`));
+      page.on('response', r => r.status() >= 400 && !facultatif(r.url()) && problemes.push(`${ou} : ${r.status()} ${r.url()} ${(r.request().postData() || '').replace(/"mot_de_passe":"[^"]*"/, '')}`));
       await page.route('https://naim.jawladev.com/**', r => r.abort());
       await page.goto(s.base + '/');
       if (acces) {
@@ -43,6 +54,8 @@ const MDP = 'mot-de-passe-d-essai';
           ou = `${profil} ${route || 'accueil'} ${langue} ${theme} ${largeur}`;
           await page.evaluate(async r => { history.replaceState(null, '', '#/' + r); await rendre(); }, route);
           await page.waitForLoadState('networkidle'); ecrans++;
+          // tous les volets dépliés, pour contrôler aussi les formulaires
+          await page.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = true; }));
           const d = await page.evaluate(() => {
             const fixes = [...document.querySelectorAll('body *')].filter(x => ['fixed', 'sticky'].includes(getComputedStyle(x).position) && x.getBoundingClientRect().width > 0 && getComputedStyle(x).visibility !== 'hidden' && getComputedStyle(x).pointerEvents !== 'none');
             const chocs = [];
@@ -50,7 +63,8 @@ const MDP = 'mot-de-passe-d-essai';
             return { deborde: document.documentElement.scrollWidth - innerWidth, chocs, dir: document.documentElement.dir, sale: /undefined|NaN|err_|\[object/.test(document.querySelector('main').innerText), vide: !document.querySelector('main').innerText.trim() };
           });
           if (d.deborde > 0 || d.chocs.length || d.sale || d.vide || d.dir !== (langue === 'ar' ? 'rtl' : 'ltr')) problemes.push(`${ou} : ${JSON.stringify(d)}`);
-          if (process.env.CAPTURES && langue === 'ar' && theme === 'dark' && largeur === 390 && route === 'comptes' && profil === 'direction') await page.screenshot({ path: process.env.CAPTURES + '/comptes-ar.png', fullPage: true });
+          if (process.env.CAPTURES && langue === 'ar' && theme === 'dark' && largeur === 390 && route === `eleve/${eleve}` && profil === 'direction') await page.screenshot({ path: process.env.CAPTURES + '/dossier-ar.png', fullPage: true });
+          if (process.env.CAPTURES && langue === 'fr' && theme === 'light' && largeur === 1280 && route === 'eleves' && profil === 'demoBureau') await page.screenshot({ path: process.env.CAPTURES + '/eleves.png' });
           if (process.env.CAPTURES && langue === 'fr' && theme === 'light' && largeur === 390 && profil === 'visiteur' && !route) await page.screenshot({ path: process.env.CAPTURES + '/connexion.png' });
         }
       }

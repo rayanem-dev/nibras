@@ -5,9 +5,9 @@ declare(strict_types=1);
 final class AdaptateurNibras implements SauvegardesHote
 {
     /** Tables d'une école, dans l'ordre d'insertion (les parents d'abord). Toute nouvelle table métier s'ajoute ici : un test le vérifie. */
-    const TABLES = ['utilisateurs', 'roles_utilisateur'];
+    const TABLES = ['utilisateurs', 'roles_utilisateur', 'annees', 'niveaux', 'salles', 'matieres', 'enseignants', 'classes', 'coefficients', 'affectations', 'eleves', 'inscriptions', 'responsables', 'eleve_responsable'];
     /** Tables jamais sauvegardées : annuaire, licences, jetons, limites et journal des accès (non modifiable, même par une restauration). */
-    const EXCLUES = ['ecoles', 'ms_sites', 'liens', 'tentatives', 'journal_acces', 'migrations'];
+    const EXCLUES = ['ecoles', 'ms_sites', 'liens', 'tentatives', 'journal_acces', 'migrations', 'ms_config'];
 
     public function application(): string { return 'nibras'; }
     public function version(): string { return version_app(); }
@@ -16,7 +16,7 @@ final class AdaptateurNibras implements SauvegardesHote
     public function espaces(): array
     {
         $o = ['ADMIN' => ['code' => 'ADMIN', 'nom' => 'Éditeur', 'prefixe' => '', 'portee' => 'editeur', 'id' => null]];
-        foreach (q('SELECT id, code, nom FROM ecoles ORDER BY code') as $e) {
+        foreach (q("SELECT id, code, nom FROM ecoles WHERE code <> 'DEMO' ORDER BY code") as $e) {
             $o[$e['code']] = ['code' => $e['code'], 'nom' => $e['nom'], 'prefixe' => '', 'portee' => 'espace', 'id' => (int)$e['id']];
         }
         return $o;

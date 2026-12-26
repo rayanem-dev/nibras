@@ -88,6 +88,70 @@ test('socle', async t => {
     assert.strictEqual((await P('restauration', { id: fed.id, espace: A.code, confirme: A.code })).code, 409, 'éditeur vers école');
     const lien = await G(`sauvegardes/${fa.id}/fichier`); assert.strictEqual((await fetch(lien.url)).status, 200); assert.strictEqual((await fetch(lien.url)).status, 404, 'usage unique');
   });
+  await t.test('lot 2 : structure, élèves, droits par rôle et isolation', async () => {
+    const ajout = async (c, liste, d) => { const r = await c.api('enregistrer', { liste, ...d }); assert.ok(r.ok, liste + ' ' + r.err); return r.id; };
+    const annee = await ajout(dirA, 'annees', { libelle: '2026-2027', debut: '2026-09-01', fin: '2027-06-30', active: 1 });
+    const niveau = await ajout(dirA, 'niveaux', { nom: '1AM', cycle: 'moyen' });
+    const matiere = await ajout(dirA, 'matieres', { nom: 'Mathématiques' });
+    const fiche = await ajout(dirA, 'enseignants', { nom: 'Prof Fictif', utilisateur_id: profId });
+    const classe = await ajout(dirA, 'classes', { nom: '1AM A', annee_id: annee, niveau_id: niveau, capacite: 2 });
+    const autre = await ajout(dirA, 'classes', { nom: '1AM B', annee_id: annee, niveau_id: niveau });
+    await ajout(dirA, 'affectations', { classe_id: classe, matiere_id: matiere, enseignant_id: fiche });
+    const eleve = d => dirA.api('eleveEnregistrer', { nom: 'Essai', sexe: 'f', naissance: '2015-03-12', regime: 'externe', etat: 'inscrit', ...d });
+    const un = await eleve({ prenom: 'Une', classe_id: classe, consigne: 'Allergie fictive' }), deux = await eleve({ prenom: 'Deux', classe_id: autre });
+    assert.ok((await eleve({ prenom: 'Trois', classe_id: classe })).ok);
+    assert.strictEqual((await eleve({ prenom: 'Quatre', classe_id: classe })).err, 'classe_pleine');
+    assert.strictEqual((await dirA.api('supprimer', { liste: 'niveaux', id: niveau })).err, 'utilise');
+    // école B : rien de A n'est lisible ni reliable
+    assert.strictEqual((await dirB.api('liste', { liste: 'classes' })).lignes.length, 0);
+    for (const [a, d] of [['dossier', { id: un.id }], ['eleveSupprimer', { id: un.id, confirme: 'x' }], ['responsableEnregistrer', { eleve_id: un.id, nom: 'Intrus', lien: 'pere' }], ['supprimer', { liste: 'classes', id: autre }]])
+      assert.strictEqual((await dirB.api(a, d)).code, 404, a);
+    const anB = await ajout(dirB, 'annees', { libelle: '2026-2027', debut: '2026-09-01', fin: '2027-06-30', active: 1 });
+    assert.strictEqual((await dirB.api('enregistrer', { liste: 'classes', nom: 'X', annee_id: anB, niveau_id: niveau })).code, 404);
+    assert.strictEqual((await ed.api('eleves')).code, 403);
+    // enseignant : sa classe seulement, sans coordonnées des familles
+    await dirA.api('responsableEnregistrer', { eleve_id: un.id, nom: 'Parent Fictif', lien: 'mere', telephone: '0000 000 000' });
+    assert.deepStrictEqual((await prof.api('eleves')).eleves.map(e => e.prenom).sort(), ['Trois', 'Une']);
+    const vu = await prof.api('dossier', { id: un.id }); assert.strictEqual(vu.eleve.consigne, 'Allergie fictive'); assert.strictEqual(vu.eleve.naissance, undefined); assert.deepStrictEqual(vu.responsables, []);
+    assert.strictEqual((await prof.api('dossier', { id: deux.id })).code, 404);
+    for (const a of ['eleveEnregistrer', 'importer', 'exporter', 'enregistrer', 'chiffres']) assert.strictEqual((await prof.api(a)).code, 403, a);
+    assert.strictEqual((await prof.api('liste', { liste: 'enseignants' })).code, 403);
+    // parent : son enfant seulement
+    const inv = await dirA.api('compteCreer', { identifiant: 'parent1', nom: 'Parent Deux', roles: ['parent'] });
+    const par = client(s.base); await par.api('moi'); await par.api('motdepasse', { jeton: jeton(inv.lien), mot_de_passe: MDP }); await par.connecter(A.code, 'parent1', MDP);
+    assert.deepStrictEqual((await par.api('eleves')).eleves, []);
+    const idPar = (await dirA.api('comptesLies', { role: 'parent' })).comptes[0].id;
+    assert.ok((await dirA.api('responsableEnregistrer', { eleve_id: deux.id, nom: 'Parent Deux', lien: 'pere', utilisateur_id: idPar })).ok);
+    assert.deepStrictEqual((await par.api('eleves')).eleves.map(e => e.prenom), ['Deux']);
+    assert.strictEqual((await par.api('dossier', { id: un.id })).code, 404);
+    assert.strictEqual((await par.api('liste', { liste: 'classes' })).code, 403);
+    // import : aperçu, puis tout ou rien
+    const csv = 'nom;prenom;sexe;naissance;classe;responsable;telephone\nImport;Alpha;f;12/03/2015;1AM B;Resp Fictif;0000 000 000\nImport;Beta;x;2015-01-01;1AM B;;\n';
+    const ap = await dirA.api('importer', { csv, appliquer: 1 }); assert.strictEqual(ap.applique, false); assert.deepStrictEqual(ap.erreurs, [{ ligne: 3, err: 'champ' }]);
+    assert.ok(!(await dirA.api('eleves')).eleves.some(e => e.nom === 'Import'));
+    assert.strictEqual((await dirA.api('importer', { csv: csv.replace(';x;', ';m;'), appliquer: 1 })).applique, true);
+    // journal, export, suppression avec sauvegarde préalable, restauration
+    assert.ok((await dirA.api('journal')).journal.some(j => j.action === 'dossier_vu' && j.cible === 'eleve:' + un.id));
+    const exp = await dirA.api('exporter'); assert.doesNotMatch(JSON.stringify(exp), /mot_de_passe|\$2y\$/);
+    const m = (await dirA.api('dossier', { id: un.id })).eleve.matricule;
+    assert.strictEqual((await dirA.api('eleveSupprimer', { id: un.id, confirme: 'faux' })).err, 'confirmation');
+    const sv = (await dirA.api('sauvegarder')).sauvegarde;
+    assert.ok((await dirA.api('eleveSupprimer', { id: un.id, confirme: m })).ok);
+    assert.strictEqual((await dirA.api('dossier', { id: un.id })).code, 404);
+    assert.ok((await dirA.api('restaurer', { id: sv.id, confirme: A.code })).ok);
+    assert.strictEqual((await dirA.api('dossier', { id: un.id })).responsables[0].nom, 'Parent Fictif');
+  });
+  await t.test('démonstration : cinq rôles, actions bloquées, invisible ailleurs', async () => {
+    const c = client(s.base); const r = await c.connecter('DEMO', 'demo', 'demo'); assert.strictEqual(r.utilisateur.demo, true);
+    assert.strictEqual((await c.api('eleves')).eleves.length, 6);
+    for (const a of ['changerMotDePasse', 'compteCreer', 'sauvegarder', 'eleveSupprimer']) assert.strictEqual((await c.api(a)).err, 'demo', a);
+    for (const [role, n] of [['secretariat', 6], ['enseignant', 2], ['comptable', 6], ['parent', 2]]) {
+      assert.ok((await c.api('demoRole', { role })).ok, role); assert.strictEqual((await c.api('eleves')).eleves.length, n, role);
+    }
+    assert.strictEqual((await dirA.api('demoRole', { role: 'direction' })).code, 403);
+    assert.ok(!(await ed.api('ecoles')).ecoles.some(e => e.code === 'DEMO'));
+    assert.ok(!(await signer(s.base, 'GET', '/jawla-admin/v1/clients')).clients.some(x => x.nom === 'École Démo'));
+  });
   await t.test('licence suspendue : accès coupé, journal intact', async () => {
     const id = (await ed.api('ecoles')).ecoles.find(e => e.code === B.code).id;
     await ed.api('ecoleLicence', { id, operation: 'suspendre' });

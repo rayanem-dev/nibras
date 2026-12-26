@@ -36,4 +36,16 @@ th{font-size:12px;color:var(--muted)}
 #lien input{width:100%;margin-bottom:8px}
 #flash,#bandeau{border-radius:8px;padding:8px 12px}
 #flash.ok{background:var(--okbg);color:var(--ok)}#flash.bad{background:var(--badbg);color:var(--bad)}
+textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+a.bouton{display:inline-block;padding:7px 10px;border:1px solid var(--line);border-radius:8px;text-decoration:none;color:var(--ink)}
+a.bouton.p{background:var(--accent);color:var(--on);border-color:var(--accent)}
+summary{cursor:pointer;font-weight:600;padding:4px 0}
+details form{margin-top:10px}
+.grille{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.chiffre{font-size:28px;font-weight:700;margin:0}
+.consigne{background:var(--badbg);color:var(--bad);border-radius:8px;padding:8px 12px}
+.personne{border-bottom:1px solid var(--line);padding:6px 0}.personne p{margin:0}
+.demo{background:var(--soft);border:1px solid var(--accent);border-radius:8px;padding:8px 12px;margin-bottom:12px}
+.ok-bloc{background:var(--okbg);color:var(--ok);border-radius:8px;padding:8px 12px}
 #bandeau{background:var(--warnbg);color:var(--warn);max-width:1000px;margin:12px auto 0}
+.casse{overflow-wrap:anywhere}

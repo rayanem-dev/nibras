@@ -4,13 +4,17 @@ declare(strict_types=1);
 /** Actions de l'interface. Le serveur vérifie session, rôle et licence à chaque appel ; l'écran ne fait que masquer. */
 final class Api
 {
-    /** action => [droit, écrit des données] ; droit : public, connecte, direction, editeur */
+    /** action => [droit, écrit des données] ; droit : public, connecte, membre (rôle vérifié ensuite), bureau (direction ou secrétariat), direction, editeur */
     const ACTIONS = [
         'moi' => ['public', false], 'connexion' => ['public', false], 'detecter' => ['public', false], 'oublie' => ['public', false], 'motdepasse' => ['public', false],
         'deconnexion' => ['connecte', false], 'changerMotDePasse' => ['connecte', false],
         'comptes' => ['direction', false], 'compteCreer' => ['direction', true], 'compteModifier' => ['direction', true], 'compteLien' => ['direction', true],
         'ecoleModifier' => ['direction', true], 'journal' => ['direction', false],
         'sauvegardes' => ['direction', false], 'sauvegarder' => ['direction', false], 'sauvegardeFichier' => ['direction', false], 'restaurer' => ['direction', true],
+        'chiffres' => ['bureau', false], 'liste' => ['membre', false], 'enregistrer' => ['bureau', true], 'supprimer' => ['bureau', true], 'comptesLies' => ['bureau', false],
+        'eleves' => ['membre', false], 'dossier' => ['membre', false], 'eleveEnregistrer' => ['bureau', true], 'eleveSupprimer' => ['direction', true],
+        'responsableEnregistrer' => ['bureau', true], 'responsableRetirer' => ['bureau', true], 'importer' => ['bureau', true], 'exporter' => ['direction', false],
+        'demoRole' => ['connecte', false],
         'ecoles' => ['editeur', false], 'ecoleCreer' => ['editeur', true], 'ecoleLicence' => ['editeur', true], 'ecoleLien' => ['editeur', true],
     ];
 
@@ -23,6 +27,9 @@ final class Api
             if (!$u) throw new Refus('session', 401);
             if ($droit === 'editeur' && $u['ecole_id'] !== null) throw new Refus('interdit', 403);
             if ($droit === 'direction' && $u['ecole_id'] !== null && !in_array('direction', $u['roles'], true)) throw new Refus('interdit', 403);
+            if ($droit === 'bureau' && !array_intersect($u['roles'], ['direction', 'secretariat'])) throw new Refus('interdit', 403);
+            if ($droit === 'membre' && $u['ecole_id'] === null) throw new Refus('interdit', 403); // l'éditeur ne lit aucune donnée d'élève
+            if ($u['ecole_id'] !== null && in_array($action, Demo::BLOQUEES, true) && Demo::est($u['ecole_id'])) throw new Refus('demo', 403);
             if ($u['ecole_id'] !== null && !in_array($action, ['deconnexion', 'changerMotDePasse'], true)) {
                 $etat = Comptes::licence($u['ecole_id'])['state'];
                 if ($etat === 'suspendu') throw new Refus('suspendu', 403);
@@ -89,6 +96,7 @@ final class Api
             $l = $u['ecole_id'] === null ? null : Comptes::licence($u['ecole_id']);
             $r['utilisateur'] = ['id' => $u['id'], 'nom' => $u['nom'], 'identifiant' => $u['identifiant'], 'roles' => $u['roles'], 'editeur' => $u['ecole_id'] === null,
                 'espace' => $ecole['code'] ?? 'ADMIN', 'ecole' => $ecole['nom'] ?? null,
+                'demo' => ($ecole['code'] ?? '') === Demo::CODE,
                 'licence' => $l ? ['etat' => $l['state'], 'fin' => $l['end'], 'jours' => $l['days_left']] : null];
         }
         return $r;
@@ -100,6 +108,7 @@ final class Api
         $ident = mb_strtolower(trim((string)($b['identifiant'] ?? '')));
         $c = self::limiter("cx|$code|$ident|" . self::ip(), 8);
         self::limiter('cxip|' . self::ip(), 60);
+        if ($code === Demo::CODE) Demo::preparer(); // nouvelle journée : la démonstration repart de zéro
         $u = self::chercher($code, $ident);
         // Même durée de calcul que le compte existe ou non.
         $hash = $u['mot_de_passe'] ?? null;
@@ -115,7 +124,7 @@ final class Api
     {
         if (!Detection::limiter((new AdaptateurNibras())->dossierDonnees() . '/detection', self::ip())) throw new Refus('trop', 429);
         $liste = [];
-        foreach (q('SELECT id, code, nom FROM ecoles') as $e) $liste[] = ['code' => $e['code'], 'nom' => $e['nom'], 'suspendu' => Comptes::licence((int)$e['id'])['state'] === 'suspendu'];
+        foreach (q('SELECT id, code, nom FROM ecoles') as $e) if ($e['code'] !== Demo::CODE) $liste[] = ['code' => $e['code'], 'nom' => $e['nom'], 'suspendu' => Comptes::licence((int)$e['id'])['state'] === 'suspendu'];
         return ['ecole' => Detection::detecter($liste, mb_substr((string)($b['texte'] ?? ''), 0, 80))];
     }
 
@@ -244,10 +253,115 @@ final class Api
         return ['restauration' => $r];
     }
 
+    // ----- école : structure, élèves (l'école vient de la session) -----
+    private static function chiffres(array $b, array $u): array { return Ecole::chiffres(self::ecole($u)); }
+
+    private static function liste(array $b, array $u): array
+    {
+        // Lecture de la structure : direction, secrétariat, enseignant. Les autres rôles n'en ont pas besoin.
+        if (!array_intersect($u['roles'], ['direction', 'secretariat', 'enseignant'])) throw new Refus('interdit', 403);
+        $nom = (string)($b['liste'] ?? '');
+        if ($nom === 'enseignants' && !array_intersect($u['roles'], ['direction', 'secretariat'])) throw new Refus('interdit', 403); // coordonnées : bureau seulement
+        return ['lignes' => Ecole::lister(self::ecole($u), $nom)];
+    }
+
+    /** Comptes qu'on peut relier à une fiche (nom et identifiant seulement). */
+    private static function comptesLies(array $b, array $u): array
+    {
+        $role = in_array($b['role'] ?? '', ['enseignant', 'parent'], true) ? $b['role'] : 'enseignant';
+        return ['comptes' => q('SELECT u.id, u.nom, u.identifiant FROM utilisateurs u JOIN roles_utilisateur r ON r.utilisateur_id = u.id AND r.role = ? WHERE u.ecole_id = ? AND u.actif = 1 ORDER BY u.nom', [$role, self::ecole($u)])->fetchAll()];
+    }
+
+    private static function enregistrer(array $b, array $u): array
+    {
+        $e = self::ecole($u);
+        $nom = (string)($b['liste'] ?? '');
+        // Relier un compte à une fiche ouvre l'accès à des données d'élèves : réservé à la direction.
+        if ($nom === 'enseignants' && !in_array('direction', $u['roles'], true)) {
+            $b['utilisateur_id'] = (string)q('SELECT utilisateur_id FROM enseignants WHERE id = ? AND ecole_id = ?', [(int)($b['id'] ?? 0), $e])->fetchColumn();
+        }
+        $id = Ecole::enregistrer($e, $nom, $b);
+        journal($e, $u['id'], 'structure', $nom . ':' . $id);
+        return ['id' => $id];
+    }
+
+    private static function supprimer(array $b, array $u): array
+    {
+        $e = self::ecole($u);
+        Ecole::supprimer($e, (string)($b['liste'] ?? ''), (int)($b['id'] ?? 0));
+        journal($e, $u['id'], 'structure', $b['liste'] . ':' . (int)$b['id']);
+        return [];
+    }
+
+    private static function eleves(array $b, array $u): array { self::ecole($u); return ['eleves' => Ecole::eleves($u)]; }
+
+    private static function dossier(array $b, array $u): array { self::ecole($u); return Ecole::dossier($u, (int)($b['id'] ?? 0)); }
+
+    private static function eleveEnregistrer(array $b, array $u): array
+    {
+        $e = self::ecole($u);
+        $id = Ecole::enregistrerEleve($e, $b);
+        journal($e, $u['id'], 'eleve_enregistre', 'eleve:' . $id);
+        return ['id' => $id];
+    }
+
+    private static function eleveSupprimer(array $b, array $u): array
+    {
+        $e = self::ecole($u);
+        $code = self::espace($u);
+        if ($code === Demo::CODE) throw new Refus('demo', 403);
+        Ecole::supprimerEleve($e, (int)($b['id'] ?? 0), (string)($b['confirme'] ?? ''), $code, $u['identifiant']);
+        journal($e, $u['id'], 'eleve_supprime', 'eleve:' . (int)$b['id']);
+        return [];
+    }
+
+    private static function responsableEnregistrer(array $b, array $u): array
+    {
+        $e = self::ecole($u);
+        Ecole::enregistrerResponsable($u, (int)($b['eleve_id'] ?? 0), $b);
+        journal($e, $u['id'], 'responsable', 'eleve:' . (int)$b['eleve_id']);
+        return [];
+    }
+
+    private static function responsableRetirer(array $b, array $u): array
+    {
+        $e = self::ecole($u);
+        Ecole::retirerResponsable($e, (int)($b['eleve_id'] ?? 0), (int)($b['id'] ?? 0));
+        journal($e, $u['id'], 'responsable', 'eleve:' . (int)$b['eleve_id']);
+        return [];
+    }
+
+    private static function importer(array $b, array $u): array
+    {
+        $e = self::ecole($u);
+        $r = Ecole::importer($u, (string)($b['csv'] ?? ''), !empty($b['appliquer']));
+        if ($r['applique']) journal($e, $u['id'], 'import', (string)$r['total']);
+        return $r;
+    }
+
+    private static function exporter(array $b, array $u): array
+    {
+        $e = self::ecole($u);
+        $id = empty($b['id']) ? null : (int)$b['id'];
+        $d = Ecole::exporter($e, $id);
+        journal($e, $u['id'], 'export', $id ? 'eleve:' . $id : 'ecole');
+        return ['donnees' => $d];
+    }
+
+    /** Démonstration : « Voir en tant que » sans se reconnecter. */
+    private static function demoRole(array $b, array $u): array
+    {
+        if ($u['ecole_id'] === null || !Demo::est($u['ecole_id'])) throw new Refus('interdit', 403);
+        $x = self::chercher(Demo::CODE, Demo::COMPTES[(string)($b['role'] ?? '')] ?? 'demo');
+        if (!$x) throw new Refus('introuvable', 404);
+        self::ouvrir((int)$x['id']);
+        return self::moi([], self::utilisateur());
+    }
+
     // ----- éditeur : clients et licences, aucune donnée d'élève -----
     private static function ecoles(): array
     {
-        $l = q('SELECT e.id, e.code, e.nom, e.contact_email, (SELECT COUNT(*) FROM utilisateurs u WHERE u.ecole_id = e.id AND u.actif = 1) AS utilisateurs FROM ecoles e ORDER BY e.nom')->fetchAll();
+        $l = q('SELECT e.id, e.code, e.nom, e.contact_email, (SELECT COUNT(*) FROM utilisateurs u WHERE u.ecole_id = e.id AND u.actif = 1) AS utilisateurs FROM ecoles e WHERE e.code <> \'DEMO\' ORDER BY e.nom')->fetchAll();
         foreach ($l as &$e) {
             $x = Comptes::licence((int)$e['id']);
             $e += ['etat' => $x['state'], 'type' => $x['type'], 'fin' => $x['end']];

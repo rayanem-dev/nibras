@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "appli": "nibras",
- "version": "2026.12.26.1",
+ "version": "2026.12.26.2",
  "passages": [
   {
    "id": "connexion",
@@ -145,6 +145,102 @@
    "titre": "معرفة من دخل إلى التطبيق",
    "texte": "يعرض «سجل الدخول» عمليات الدخول والإجراءات على الحسابات والنسخ الاحتياطية، ولا يمكن تعديله من التطبيق.",
    "url": "#/aide/journal",
+   "audience": "responsable"
+  },
+  {
+   "id": "structure",
+   "langue": "fr",
+   "titre": "Préparer les classes et les matières",
+   "texte": "Dans « Classes et matières », créez d'abord l'année scolaire et marquez-la active. Ajoutez ensuite les niveaux, les salles, les matières, les classes, les coefficients et l'enseignant de chaque matière.",
+   "url": "#/aide/structure",
+   "audience": "responsable"
+  },
+  {
+   "id": "structure",
+   "langue": "en",
+   "titre": "Set up classes and subjects",
+   "texte": "In “Classes and subjects”, first create the school year and mark it current. Then add levels, rooms, subjects, classes, coefficients and the teacher of each subject.",
+   "url": "#/aide/structure",
+   "audience": "responsable"
+  },
+  {
+   "id": "structure",
+   "langue": "ar",
+   "titre": "تحضير الأقسام والمواد",
+   "texte": "في «الأقسام والمواد» أنشئ السنة الدراسية أولاً واجعلها الحالية، ثم أضف المستويات والقاعات والمواد والأقسام والمعاملات وأستاذ كل مادة.",
+   "url": "#/aide/structure",
+   "audience": "responsable"
+  },
+  {
+   "id": "eleves",
+   "langue": "fr",
+   "titre": "Consulter le dossier d'un élève",
+   "texte": "Ouvrez « Élèves » puis touchez un nom. Chaque personne ne voit que les élèves et les informations que son rôle autorise, et la consultation est inscrite au journal des accès.",
+   "url": "#/aide/eleves",
+   "audience": "utilisateur"
+  },
+  {
+   "id": "eleves",
+   "langue": "en",
+   "titre": "Open a student record",
+   "texte": "Open “Students” and tap a name. Each person only sees the students and details their role allows, and the view is written to the access log.",
+   "url": "#/aide/eleves",
+   "audience": "utilisateur"
+  },
+  {
+   "id": "eleves",
+   "langue": "ar",
+   "titre": "الاطلاع على ملف تلميذ",
+   "texte": "افتح «التلاميذ» ثم المس اسماً. لا يرى كل شخص إلا التلاميذ والمعلومات التي يسمح بها دوره، ويُسجَّل الاطلاع في سجل الدخول.",
+   "url": "#/aide/eleves",
+   "audience": "utilisateur"
+  },
+  {
+   "id": "import",
+   "langue": "fr",
+   "titre": "Importer une liste d'élèves",
+   "texte": "Depuis « Élèves », choisissez « Importer » et un fichier CSV avec les colonnes indiquées. Vérifiez l'aperçu : tant qu'une ligne est en erreur, rien n'est enregistré.",
+   "url": "#/aide/import",
+   "audience": "responsable"
+  },
+  {
+   "id": "import",
+   "langue": "en",
+   "titre": "Import a list of students",
+   "texte": "From “Students”, choose “Import” and a CSV file with the columns shown. Check the preview: as long as one row has an error, nothing is saved.",
+   "url": "#/aide/import",
+   "audience": "responsable"
+  },
+  {
+   "id": "import",
+   "langue": "ar",
+   "titre": "استيراد قائمة تلاميذ",
+   "texte": "من «التلاميذ» اختر «استيراد» ثم ملف CSV بالأعمدة المبينة. راجع العرض المسبق: ما دام في سطر خطأ فلن يُحفظ أي شيء.",
+   "url": "#/aide/import",
+   "audience": "responsable"
+  },
+  {
+   "id": "parents",
+   "langue": "fr",
+   "titre": "Donner aux parents l'accès à leurs enfants",
+   "texte": "Créez un compte avec le rôle parent, puis, dans le dossier de l'élève, reliez ce compte au responsable. Le parent ne voit que ses propres enfants.",
+   "url": "#/aide/parents",
+   "audience": "responsable"
+  },
+  {
+   "id": "parents",
+   "langue": "en",
+   "titre": "Give parents access to their children",
+   "texte": "Create an account with the parent role, then link it to the guardian in the student record. The parent only sees their own children.",
+   "url": "#/aide/parents",
+   "audience": "responsable"
+  },
+  {
+   "id": "parents",
+   "langue": "ar",
+   "titre": "تمكين الأولياء من متابعة أبنائهم",
+   "texte": "أنشئ حساباً بدور ولي الأمر ثم اربطه بالولي في ملف التلميذ. لا يرى الولي إلا أبناءه.",
+   "url": "#/aide/parents",
    "audience": "responsable"
   }
  ]

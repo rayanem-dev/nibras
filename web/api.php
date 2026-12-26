@@ -12,7 +12,7 @@ try {
     ini_set('session.use_strict_mode', '1');
     session_start();
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') throw new Refus('methode', 405);
-    $b = json_decode((string)file_get_contents('php://input', false, null, 0, 65536), true);
+    $b = json_decode((string)file_get_contents('php://input', false, null, 0, 262144), true); // 256 Ko : un import CSV de 500 lignes
     if (!is_array($b)) throw new Refus('corps', 400);
     $action = is_string($b['action'] ?? null) ? $b['action'] : '';
     foreach ($b as $k => $v) if (!is_scalar($v) && $v !== null && $k !== 'roles') throw new Refus('corps', 400);

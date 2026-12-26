@@ -1,6 +1,6 @@
 'use strict';
 /* Nibras : interface. Le texte des données est toujours posé par textContent (jamais innerHTML). */
-var VERSION = '2026.12.26.1';
+var VERSION = '2026.12.26.2';
 var L = 'fr', ME = null, CSRF = '', FLASH = null, RENDU = 0;
 var $ = function (s) { return document.querySelector(s); };
 function t(k) { var x = TEXTES[k]; return x ? x[{ fr: 0, en: 1, ar: 2 }[L]] : k; }
@@ -24,7 +24,13 @@ function bouton(cle, fn, principal) { return h('button', { type: 'button', 'clas
 function champ(cle, nom, attrs) { var i = h('input', Object.assign({ name: nom }, attrs || {})); return h('label', null, t(cle), i); }
 function dire(cle, mauvais) { FLASH = { cle: cle, mauvais: !!mauvais }; var z = $('#flash'); if (z) { z.textContent = t(cle); z.className = mauvais ? 'bad' : 'ok'; z.hidden = false; } }
 
+var PRET = null;
 function api(action, donnees) {
+  // Aucun appel ne part avant d'avoir reçu le jeton de la session.
+  if (action !== 'moi' && !CSRF) {
+    PRET = PRET || api('moi').then(function (r) { CSRF = r.csrf; PRET = null; });
+    return PRET.then(function () { return api(action, donnees); });
+  }
   return fetch('api.php', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF': CSRF }, body: JSON.stringify(Object.assign({ action: action }, donnees || {})) })
     .then(function (r) { return r.json(); }, function () { return { ok: false, err: 'reseau' }; })
     .catch(function () { return { ok: false, err: 'serveur' }; })
@@ -96,8 +102,9 @@ V.nouveautes = function () {
 V.confidentialite = function () { return h('div', null, h('h1', null, t('confidentialite')), carte(null, h('p', null, t('conf_1')), h('p', null, t('conf_2')), h('p', null, t('conf_3')))); };
 
 /* ----- vues connectées ----- */
-V.accueil = function () {
-  return h('div', null, h('h1', null, t('bienvenue') + ' ', h('bdi', null, ME.nom)), carte(ME.ecole, h('p', null, ME.roles.map(t).join(' · ') || t('editeur')), h('p', { 'class': 'aide' }, t('a_venir'))));
+V.accueil = function (arg, z) {
+  z.append(h('h1', null, t('bienvenue') + ' ', h('bdi', null, ME.nom)), carte(ME.ecole, h('p', null, ME.roles.map(t).join(' · ') || t('editeur')), h('p', { 'class': 'aide' }, t('a_venir'))));
+  return !ME.editeur && bureau() ? tableauDeBord(z) : Promise.resolve();
 };
 function cases(choisis) {
   return h('fieldset', null, h('legend', null, t('roles')), ['direction', 'secretariat', 'enseignant', 'comptable', 'parent'].map(function (r) {
@@ -177,15 +184,19 @@ function menu() {
   if (!ME) return [];
   if (ME.editeur) return ['accueil', 'ecoles', 'sauvegardes', 'compte', 'aide'];
   if (ME.licence && ME.licence.etat === 'suspendu') return ['accueil'];
-  return ME.roles.indexOf('direction') >= 0 ? ['accueil', 'comptes', 'reglages', 'sauvegardes', 'journal', 'compte', 'aide'] : ['accueil', 'compte', 'aide'];
+  var m = ['accueil', 'eleves'];
+  if (bureau()) m.push('structure', 'enseignants'); else if (est('enseignant')) m.push('structure');
+  if (est('direction')) m = m.concat(ME.demo ? ['journal'] : ['comptes', 'reglages', 'sauvegardes', 'journal']);
+  return m.concat(ME.demo ? ['aide'] : ['compte', 'aide']);
 }
 function rendre() {
   var tour = ++RENDU, p = location.hash.replace(/^#\/?/, '').split('/'), vue = p[0] || (ME ? 'accueil' : 'connexion'), arg = p[1];
   var publiques = ['aide', 'nouveautes', 'confidentialite', 'motdepasse'];
-  if (ME && (vue === 'connexion' || vue === 'oublie' || (menu().indexOf(vue) < 0 && publiques.indexOf(vue) < 0))) vue = 'accueil';
+  var parent = vue === 'eleve' || vue === 'importer' ? 'eleves' : vue;
+  if (ME && (vue === 'connexion' || vue === 'oublie' || (menu().indexOf(parent) < 0 && publiques.indexOf(vue) < 0) || (vue === 'importer' && !bureau()))) vue = parent = 'accueil';
   if (!ME && publiques.indexOf(vue) < 0 && vue !== 'oublie') vue = 'connexion';
   var nav = $('#nav'); nav.textContent = ''; nav.hidden = !ME; nav.setAttribute('aria-label', t('menu'));
-  menu().forEach(function (m) { nav.append(h('a', { href: m === 'accueil' ? '#/' : '#/' + m, 'aria-current': m === vue ? 'page' : null }, t(m === 'compte' ? 'mon_compte' : m))); });
+  menu().forEach(function (m) { nav.append(h('a', { href: m === 'accueil' ? '#/' : '#/' + m, 'aria-current': m === parent ? 'page' : null }, t(m === 'compte' ? 'mon_compte' : m === 'eleves' ? menuEleves() : m))); });
   if (ME) nav.append(bouton('quitter', function () { api('deconnexion').then(function () { ME = null; return charger(); }).catch(function () {}); }));
   var pastille = $('#espace'); pastille.textContent = '';
   var pa = MultisiteEspace.pastille(ME && ME.espace, true); if (pa) { var n = MultisiteEspace.noeud(document, pa); if (pa.editeur) n.textContent = t('editeur'); n.title = ME.ecole || t('editeur'); pastille.append(n); }
@@ -194,6 +205,7 @@ function rendre() {
   if (!bandeau.hidden) bandeau.append(t('b_' + l.etat) + ' ', l.etat === 'essai' && l.fin ? ltr(l.fin) : '');
   var z = h('div', null), m = $('#vue'); m.textContent = '';
   var flash = h('p', { id: 'flash', role: 'status', hidden: !FLASH, 'class': FLASH && FLASH.mauvais ? 'bad' : 'ok' }, FLASH ? t(FLASH.cle) : ''); FLASH = null;
+  var demo = barreDemo(); if (demo) m.append(demo);
   m.append(flash, z);
   var fabrique = V[vue] || V.accueil;
   if (l && l.etat === 'suspendu' && vue === 'accueil') return Promise.resolve();
@@ -218,4 +230,4 @@ L = document.documentElement.lang || 'fr';
 BoutonInstaller.monter({ cible: '#installer', icone: 'icons/icon-192.png', langue: L, serviceWorker: 'sw.js', nom: 'Nibras' });
 ThemeDynamique.monter({ langue: L, mode: 'travail', entete: '#entete' });
 Naim.monter({ app: 'nibras', nomApp: 'Nibras' });
-charger().catch(function () {});
+window.addEventListener('DOMContentLoaded', function () { charger().catch(function () {}); });

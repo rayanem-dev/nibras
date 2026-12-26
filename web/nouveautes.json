@@ -1,4 +1,42 @@
-{"versions":[{"version":"2026.12.26.1","date":"2026-12-26",
-"fr":["Première version : connexion par école, comptes et rôles.","Journal des accès et sauvegardes de l'école.","Français, anglais et arabe, thème clair ou sombre."],
-"en":["First version: school sign-in, accounts and roles.","Access log and school backups.","French, English and Arabic, light or dark theme."],
-"ar":["الإصدار الأول: دخول خاص بكل مدرسة، حسابات وأدوار.","سجل الدخول والنسخ الاحتياطية للمدرسة.","الفرنسية والإنجليزية والعربية، بمظهر فاتح أو داكن."]}]}
+{
+ "versions": [
+  {
+   "version": "2026.12.26.2",
+   "date": "2026-12-26",
+   "fr": [
+    "Classes, niveaux, salles, matières et enseignants.",
+    "Dossiers des élèves et de leurs responsables, import depuis un tableur.",
+    "Chaque rôle ne voit que les élèves qui le concernent."
+   ],
+   "en": [
+    "Classes, levels, rooms, subjects and teachers.",
+    "Student and guardian records, import from a spreadsheet.",
+    "Each role only sees the students that concern it."
+   ],
+   "ar": [
+    "الأقسام والمستويات والقاعات والمواد والأساتذة.",
+    "ملفات التلاميذ وأوليائهم، والاستيراد من جدول.",
+    "كل دور لا يرى إلا التلاميذ الذين يخصونه."
+   ]
+  },
+  {
+   "version": "2026.12.26.1",
+   "date": "2026-12-26",
+   "fr": [
+    "Première version : connexion par école, comptes et rôles.",
+    "Journal des accès et sauvegardes de l'école.",
+    "Français, anglais et arabe, thème clair ou sombre."
+   ],
+   "en": [
+    "First version: school sign-in, accounts and roles.",
+    "Access log and school backups.",
+    "French, English and Arabic, light or dark theme."
+   ],
+   "ar": [
+    "الإصدار الأول: دخول خاص بكل مدرسة، حسابات وأدوار.",
+    "سجل الدخول والنسخ الاحتياطية للمدرسة.",
+    "الفرنسية والإنجليزية والعربية، بمظهر فاتح أو داكن."
+   ]
+  }
+ ]
+}
