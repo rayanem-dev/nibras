@@ -1,0 +1,4 @@
+web/src/config.php
+web/data/
+*.keystore
+_site/

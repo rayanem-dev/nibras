@@ -15,3 +15,9 @@ Tu ne communiques qu'avec la session « JawlaDev » (vitrine, session_01Gm8azKyu
 
 ## Première tâche (cadrage, sans lourd développement)
 Écris `docs/CAHIER-DES-CHARGES.md` (métiers, profils, écrans, règles de notation et de facturation, modèle de données multisite, protection des données d'enfants, réutilisation de `lib`, API d'échange signée pour la console JawlaDev, Android TWA, lots) puis une maquette (FR / EN / AR, clair / sombre, données fictives) et `docs/PLAN-ANDROID.md`. Envoie-moi un résumé court avec tes questions au propriétaire. Dès l'accord : socle, démo « École Démo » (demo / demo), contrat vitrine, naim-kb.json, sauvegardes, kit, plan Android.
+
+## Livrer (socle en place depuis le 26/12)
+- Version unique `AAAA.MM.JJ.n` : `web/version.json`, `VERSION` dans `web/assets/app.js`, entrée en tête de `web/nouveautes.json`, puis `node dev/generer.js` (naim-kb.json).
+- Tests verts avant fusion : `node --test tests/*.test.js` et `node tests/parcours.js`.
+- Toute nouvelle table métier porte `ecole_id` et entre dans `AdaptateurNibras::TABLES` (ou `EXCLUES`). L'école vient toujours de la session, jamais de la requête.
+- Publication : workflow manuel seulement (`docs/MISE-EN-LIGNE.md`).

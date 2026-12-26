@@ -1,0 +1,42 @@
+# Publication FTPS sur nibras.jawladev.com. LANCEMENT MANUEL seulement : rien n'est mis en ligne par une poussée. Voir docs/MISE-EN-LIGNE.md.
+name: Publier sur nibras.jawladev.com
+on: workflow_dispatch
+permissions:
+  contents: read
+concurrency:
+  group: ftp-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Vérifier les réglages et préparer le site
+        env:
+          FTP_DIR: ${{ vars.FTP_DIR }}
+          DB_HOST: ${{ secrets.DB_HOST }}
+          DB_NAME: ${{ secrets.DB_NAME }}
+          DB_USER: ${{ secrets.DB_USER }}
+          DB_PASS: ${{ secrets.DB_PASS }}
+          INSTALL_KEY: ${{ secrets.INSTALL_KEY }}
+          JAWLA_ADMIN_KEY: ${{ secrets.JAWLA_ADMIN_KEY }}
+          BACKUP_KEY: ${{ secrets.BACKUP_KEY }}
+        run: |
+          for v in FTP_DIR DB_NAME DB_USER DB_PASS INSTALL_KEY BACKUP_KEY; do
+            [ -n "${!v}" ] || { echo "::error::Réglage manquant : $v (voir docs/MISE-EN-LIGNE.md)"; exit 1; }
+          done
+          mkdir _site && git archive HEAD:web | tar -x -C _site
+          php -r '$e = fn($k) => getenv($k) ?: ""; file_put_contents("_site/src/config.php", "<?php return " . var_export([
+            "db_dsn" => "mysql:host=" . ($e("DB_HOST") ?: "localhost") . ";dbname=" . $e("DB_NAME") . ";charset=utf8mb4",
+            "db_user" => $e("DB_USER"), "db_pass" => $e("DB_PASS"), "app_url" => "https://nibras.jawladev.com",
+            "install_key" => $e("INSTALL_KEY"), "jawla_admin_key" => $e("JAWLA_ADMIN_KEY"), "backup_key" => $e("BACKUP_KEY"),
+            "mail_from" => "nibras@jawladev.com"], true) . ";\n");'
+      - name: Envoyer sur l'hébergement
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
+        with:
+          server: ftps2.fi.cloudlogin.co
+          protocol: ftps
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          local-dir: ./_site/
+          server-dir: ${{ vars.FTP_DIR }}

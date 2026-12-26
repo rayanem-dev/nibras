@@ -1,0 +1,151 @@
+{
+ "schema": 1,
+ "appli": "nibras",
+ "version": "2026.12.26.1",
+ "passages": [
+  {
+   "id": "connexion",
+   "langue": "fr",
+   "titre": "Comment me connecter ?",
+   "texte": "Saisissez le code de votre école, votre identifiant puis votre mot de passe. Le code se complète tout seul quand une seule école correspond.",
+   "url": "#/aide/connexion",
+   "audience": "utilisateur"
+  },
+  {
+   "id": "connexion",
+   "langue": "en",
+   "titre": "How do I sign in?",
+   "texte": "Enter your school code, your username and your password. The code completes itself when only one school matches.",
+   "url": "#/aide/connexion",
+   "audience": "utilisateur"
+  },
+  {
+   "id": "connexion",
+   "langue": "ar",
+   "titre": "كيف أسجّل الدخول؟",
+   "texte": "أدخل رمز مدرستك ثم اسم المستخدم وكلمة السر. يكتمل الرمز تلقائياً عندما تتطابق مدرسة واحدة فقط.",
+   "url": "#/aide/connexion",
+   "audience": "utilisateur"
+  },
+  {
+   "id": "mot-de-passe",
+   "langue": "fr",
+   "titre": "J'ai oublié mon mot de passe",
+   "texte": "Sur l'écran de connexion, choisissez « Mot de passe oublié ». Si votre compte n'a pas d'adresse e-mail, demandez un nouveau lien à la direction de l'école.",
+   "url": "#/aide/mot-de-passe",
+   "audience": "utilisateur"
+  },
+  {
+   "id": "mot-de-passe",
+   "langue": "en",
+   "titre": "I forgot my password",
+   "texte": "On the sign-in screen, choose “Forgot your password”. If your account has no e-mail address, ask the school management for a new link.",
+   "url": "#/aide/mot-de-passe",
+   "audience": "utilisateur"
+  },
+  {
+   "id": "mot-de-passe",
+   "langue": "ar",
+   "titre": "نسيت كلمة السر",
+   "texte": "في شاشة الدخول اختر «نسيت كلمة السر». إذا لم يكن لحسابك بريد إلكتروني فاطلب رابطاً جديداً من إدارة المدرسة.",
+   "url": "#/aide/mot-de-passe",
+   "audience": "utilisateur"
+  },
+  {
+   "id": "installer",
+   "langue": "fr",
+   "titre": "Installer Nibras sur mon téléphone",
+   "texte": "Touchez le bouton « Installer » en haut de l'écran. S'il n'ouvre rien, passez par le menu du navigateur puis « Installer l'application » ou « Sur l'écran d'accueil ».",
+   "url": "#/aide/installer",
+   "audience": "utilisateur"
+  },
+  {
+   "id": "installer",
+   "langue": "en",
+   "titre": "Install Nibras on my phone",
+   "texte": "Tap the “Install” button at the top of the screen. If nothing opens, use the browser menu, then “Install app” or “Add to Home Screen”.",
+   "url": "#/aide/installer",
+   "audience": "utilisateur"
+  },
+  {
+   "id": "installer",
+   "langue": "ar",
+   "titre": "تثبيت نبراس على هاتفي",
+   "texte": "المس زر «تثبيت» أعلى الشاشة. إذا لم يظهر شيء فافتح قائمة المتصفح ثم «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».",
+   "url": "#/aide/installer",
+   "audience": "utilisateur"
+  },
+  {
+   "id": "comptes",
+   "langue": "fr",
+   "titre": "Créer les comptes du personnel et des parents",
+   "texte": "Dans « Comptes », saisissez le nom, un identifiant et les rôles. Un lien à usage unique est affiché : remettez-le à la personne pour qu'elle choisisse son mot de passe.",
+   "url": "#/aide/comptes",
+   "audience": "responsable"
+  },
+  {
+   "id": "comptes",
+   "langue": "en",
+   "titre": "Create staff and parent accounts",
+   "texte": "In “Accounts”, enter the name, a username and the roles. A single-use link is shown: give it to the person so they can choose their password.",
+   "url": "#/aide/comptes",
+   "audience": "responsable"
+  },
+  {
+   "id": "comptes",
+   "langue": "ar",
+   "titre": "إنشاء حسابات الموظفين والأولياء",
+   "texte": "في «الحسابات» أدخل الاسم واسم المستخدم والأدوار. يظهر رابط يُستعمل مرة واحدة: سلّمه للشخص ليختار كلمة السر.",
+   "url": "#/aide/comptes",
+   "audience": "responsable"
+  },
+  {
+   "id": "sauvegardes",
+   "langue": "fr",
+   "titre": "Sauvegarder et restaurer les données de l'école",
+   "texte": "Dans « Sauvegardes », créez une copie quand vous voulez et téléchargez-la. La restauration remplace les données actuelles de votre école seulement, après confirmation de son nom.",
+   "url": "#/aide/sauvegardes",
+   "audience": "responsable"
+  },
+  {
+   "id": "sauvegardes",
+   "langue": "en",
+   "titre": "Back up and restore school data",
+   "texte": "In “Backups”, make a copy whenever you like and download it. Restoring replaces the current data of your school only, after you confirm its name.",
+   "url": "#/aide/sauvegardes",
+   "audience": "responsable"
+  },
+  {
+   "id": "sauvegardes",
+   "langue": "ar",
+   "titre": "نسخ بيانات المدرسة واسترجاعها",
+   "texte": "في «النسخ الاحتياطية» أنشئ نسخة متى شئت ونزّلها. الاسترجاع يستبدل البيانات الحالية لمدرستك فقط بعد تأكيد اسمها.",
+   "url": "#/aide/sauvegardes",
+   "audience": "responsable"
+  },
+  {
+   "id": "journal",
+   "langue": "fr",
+   "titre": "Voir qui a accédé à l'application",
+   "texte": "Le « Journal des accès » liste les connexions et les actions sur les comptes et les sauvegardes. Il ne peut pas être modifié depuis l'application.",
+   "url": "#/aide/journal",
+   "audience": "responsable"
+  },
+  {
+   "id": "journal",
+   "langue": "en",
+   "titre": "See who used the application",
+   "texte": "The “Access log” lists sign-ins and actions on accounts and backups. It cannot be edited from the application.",
+   "url": "#/aide/journal",
+   "audience": "responsable"
+  },
+  {
+   "id": "journal",
+   "langue": "ar",
+   "titre": "معرفة من دخل إلى التطبيق",
+   "texte": "يعرض «سجل الدخول» عمليات الدخول والإجراءات على الحسابات والنسخ الاحتياطية، ولا يمكن تعديله من التطبيق.",
+   "url": "#/aide/journal",
+   "audience": "responsable"
+  }
+ ]
+}

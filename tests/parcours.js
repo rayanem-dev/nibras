@@ -1,0 +1,64 @@
+// Parcours de tous les écrans : éditeur, direction, enseignant et visiteur, FR / EN / AR, clair / sombre, 390 px et ordinateur.
+// Refuse toute erreur JavaScript, tout appel en échec, tout débordement et tout recouvrement entre boutons flottants.
+const { chromium } = require('playwright');
+const { demarrer, client, ADMIN } = require('./serveur');
+const MDP = 'mot-de-passe-d-essai';
+
+(async () => {
+  const s = await demarrer(8792), ed = client(s.base), problemes = [];
+  await ed.connecter('ADMIN', ADMIN.identifiant, ADMIN.mdp);
+  const e = await ed.api('ecoleCreer', { nom: 'École Démo Parcours', jours: 14 });
+  const c = client(s.base); await c.api('moi'); await c.api('motdepasse', { jeton: e.lien.split('/').pop(), mot_de_passe: MDP });
+  const dir = client(s.base); await dir.connecter(e.code, 'direction', MDP);
+  const p = await dir.api('compteCreer', { identifiant: 'prof', nom: 'Prof Fictif', roles: ['enseignant'] });
+  await c.api('motdepasse', { jeton: p.lien.split('/').pop(), mot_de_passe: MDP });
+
+  const profils = {
+    visiteur: [null, ['', 'oublie', 'aide', 'nouveautes', 'confidentialite', 'motdepasse/inconnu']],
+    editeur: [['ADMIN', ADMIN.identifiant, ADMIN.mdp], ['', 'ecoles', 'sauvegardes', 'compte', 'aide']],
+    direction: [[e.code, 'direction', MDP], ['', 'comptes', 'reglages', 'sauvegardes', 'journal', 'compte', 'aide', 'nouveautes']],
+    enseignant: [[e.code, 'prof', MDP], ['', 'compte', 'aide']],
+  };
+  const navigateur = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
+  let ecrans = 0;
+  for (const [largeur, hauteur] of [[390, 844], [1280, 800]]) {
+    for (const [profil, [acces, routes]] of Object.entries(profils)) {
+      const page = await navigateur.newPage({ viewport: { width: largeur, height: hauteur } });
+      let ou = profil;
+      page.on('pageerror', x => problemes.push(`${ou} : ${x.message}`));
+      // themedynamique.json est l'interrupteur facultatif du thème de saison : son absence est normale.
+      const facultatif = u => u.endsWith('/themedynamique.json');
+      page.on('console', m => m.type() === 'error' && !facultatif(m.location().url || '') && problemes.push(`${ou} : ${m.text()}`));
+      page.on('response', r => r.status() >= 400 && !facultatif(r.url()) && problemes.push(`${ou} : ${r.status()} ${r.url()}`));
+      await page.route('https://naim.jawladev.com/**', r => r.abort());
+      await page.goto(s.base + '/');
+      if (acces) {
+        await page.fill('input[name=code]', acces[0]); await page.fill('input[name=identifiant]', acces[1]); await page.fill('input[name=mot_de_passe]', acces[2]);
+        await page.click('form button[type=submit]'); await page.waitForSelector('nav:not([hidden])');
+      }
+      for (const langue of ['fr', 'en', 'ar']) for (const theme of ['light', 'dark']) {
+        await page.evaluate(t => BasDePage.theme(t), theme);
+        await page.selectOption('.bdp-prefs select', langue);
+        for (const route of routes) {
+          ou = `${profil} ${route || 'accueil'} ${langue} ${theme} ${largeur}`;
+          await page.evaluate(async r => { history.replaceState(null, '', '#/' + r); await rendre(); }, route);
+          await page.waitForLoadState('networkidle'); ecrans++;
+          const d = await page.evaluate(() => {
+            const fixes = [...document.querySelectorAll('body *')].filter(x => ['fixed', 'sticky'].includes(getComputedStyle(x).position) && x.getBoundingClientRect().width > 0 && getComputedStyle(x).visibility !== 'hidden' && getComputedStyle(x).pointerEvents !== 'none');
+            const chocs = [];
+            fixes.forEach((a, i) => fixes.slice(i + 1).forEach(b => { if (a.contains(b) || b.contains(a)) return; const r = a.getBoundingClientRect(), q = b.getBoundingClientRect(); if (r.left < q.right && q.left < r.right && r.top < q.bottom && q.top < r.bottom) chocs.push(a.className + ' / ' + b.className); }));
+            return { deborde: document.documentElement.scrollWidth - innerWidth, chocs, dir: document.documentElement.dir, sale: /undefined|NaN|err_|\[object/.test(document.querySelector('main').innerText), vide: !document.querySelector('main').innerText.trim() };
+          });
+          if (d.deborde > 0 || d.chocs.length || d.sale || d.vide || d.dir !== (langue === 'ar' ? 'rtl' : 'ltr')) problemes.push(`${ou} : ${JSON.stringify(d)}`);
+          if (process.env.CAPTURES && langue === 'ar' && theme === 'dark' && largeur === 390 && route === 'comptes' && profil === 'direction') await page.screenshot({ path: process.env.CAPTURES + '/comptes-ar.png', fullPage: true });
+          if (process.env.CAPTURES && langue === 'fr' && theme === 'light' && largeur === 390 && profil === 'visiteur' && !route) await page.screenshot({ path: process.env.CAPTURES + '/connexion.png' });
+        }
+      }
+      await page.close();
+    }
+  }
+  await navigateur.close(); s.arreter();
+  const u = [...new Set(problemes)];
+  console.log(`${ecrans} écrans, ${u.length} problème(s)`); u.slice(0, 30).forEach(x => console.log(x));
+  process.exit(u.length ? 1 : 0);
+})().catch(x => { console.error(x); process.exit(1); });

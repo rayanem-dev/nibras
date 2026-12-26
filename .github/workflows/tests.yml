@@ -1,0 +1,31 @@
+name: Tests
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env: { MARIADB_DATABASE: nibras_test, MARIADB_USER: nib, MARIADB_PASSWORD: nib, MARIADB_ROOT_PASSWORD: essai }
+        ports: ['3306:3306']
+        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.3', extensions: 'mbstring, pdo_mysql, openssl' }
+      - name: Syntaxe
+        run: |
+          for f in $(git ls-files 'web/*.php' 'tests/*.php'); do php -l "$f" > /dev/null; done
+          for f in $(git ls-files 'web/*.js' 'tests/*.js' 'dev/*.js'); do node --check "$f"; done
+      - run: node --test tests/*.test.js
+      - name: Parcours de tous les écrans
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          node tests/parcours.js
