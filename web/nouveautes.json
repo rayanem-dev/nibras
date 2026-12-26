@@ -1,6 +1,22 @@
 {
  "versions": [
   {
+   "version": "2026.12.26.5",
+   "date": "2026-12-26",
+   "fr": [
+    "Frais de scolarité : tarifs de l'école, échéances, remises et règlements.",
+    "Reçus numérotés sans trou, annulables avec motif, et suivi des impayés."
+   ],
+   "en": [
+    "School fees: the school's own tariffs, instalments, discounts and payments.",
+    "Gap-free numbered receipts, cancellable with a reason, and overdue follow-up."
+   ],
+   "ar": [
+    "رسوم الدراسة: تعريفات المدرسة والأقساط والتخفيضات والدفعات.",
+    "وصولات مرقمة دون فراغ، قابلة للإلغاء بسبب، ومتابعة المتأخرات."
+   ]
+  },
+  {
    "version": "2026.12.26.4",
    "date": "2026-12-26",
    "fr": [

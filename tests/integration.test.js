@@ -245,6 +245,55 @@ test('socle', async t => {
     assert.ok((await dirA.api('restaurer', { id: sv.id, confirme: A.code })).ok);
     assert.strictEqual((await dirA.api('bulletin', { eleve_id: un, periode_id: periode })).publie, true);
   });
+  await t.test('lot 5 : frais, reçus sans trou sous concurrence, remises et impayés', async () => {
+    const ctx = await dirA.api('fraisContexte'), classe = ctx.classes[0].id;
+    const eleves = (await dirA.api('eleves')).eleves.filter(e => e.classe_id === classe), un = eleves[0].id;
+    const tarif = await dirA.api('fraisEnregistrer', { libelle: 'Tarif fictif', categorie: 'scolarite', montant: '100,50', echeances: 3, intervalle: 3 }); assert.ok(tarif.ok, tarif.err);
+    const g = { frais_id: tarif.id, cible: 'classe', id: classe, premiere: '2026-01-31' };
+    assert.strictEqual((await dirA.api('echeancierGenerer', g)).eleves, eleves.length);
+    assert.strictEqual((await dirA.api('echeancierGenerer', g)).eleves, 0, 'jamais facturé deux fois');
+    let c = await dirA.api('compteEleve', { eleve_id: un });
+    assert.deepStrictEqual(c.echeances.map(d => d.date_due), ['2026-01-31', '2026-04-30', '2026-07-31']); assert.strictEqual(c.solde, 30150);
+    for (const m of ['0', '-5', '1e3', '10,555']) assert.strictEqual((await dirA.api('encaisser', { eleve_id: un, montant: m, mode: 'especes', date: '2026-12-01' })).err, 'montant', m);
+    // douze encaissements simultanés : numéros 1 à 12, sans trou ni doublon ; un refus ne consomme pas de numéro
+    const payer = m => dirA.api('encaisser', { eleve_id: un, montant: m, mode: 'especes', date: '2026-12-01' });
+    assert.strictEqual((await payer('999')).err, 'trop_percu');
+    const lot = await Promise.all(Array.from({ length: 12 }, () => payer('10')));
+    assert.ok(lot.every(r => r.ok), JSON.stringify(lot.find(r => !r.ok)));
+    c = await dirA.api('compteEleve', { eleve_id: un });
+    assert.deepStrictEqual(c.recus.map(r => Number(r.numero)).sort((a, b) => a - b), Array.from({ length: 12 }, (_, i) => i + 1));
+    assert.deepStrictEqual(c.echeances.map(d => d.paye), [10050, 1950, 0], 'la plus ancienne d’abord'); assert.strictEqual(c.solde, 30150 - 12000);
+    // annulation : le numéro reste, la somme redevient due
+    const premier = c.recus[c.recus.length - 1].id;
+    assert.strictEqual((await dirA.api('recuAnnuler', { id: premier, motif: '' })).err, 'champ_requis');
+    assert.ok((await dirA.api('recuAnnuler', { id: premier, motif: 'Erreur fictive' })).ok);
+    assert.strictEqual((await dirA.api('recuAnnuler', { id: premier, motif: 'x' })).err, 'deja_annule');
+    assert.strictEqual((await dirA.api('compteEleve', { eleve_id: un })).solde, 30150 - 11000);
+    assert.strictEqual(Number((await dirA.api('recu', { id: (await payer('1')).id })).recu.numero), 13);
+    // remise motivée, direction seulement ; impayés
+    const d3 = c.echeances[2].id;
+    assert.strictEqual((await dirA.api('remise', { id: d3, remise: '50', motif: '' })).err, 'champ_requis');
+    assert.ok((await dirA.api('remise', { id: d3, remise: '50', motif: 'Fratrie' })).ok);
+    assert.ok((await dirA.api('impayes')).impayes.some(x => x.eleve_id === un));
+    // droits et isolation
+    for (const a of ['fraisContexte', 'compteEleve', 'encaisser', 'impayes', 'recu', 'echeancierGenerer']) assert.strictEqual([403, 404].includes((await prof.api(a, { eleve_id: un, id: premier })).code), true, a);
+    assert.strictEqual((await dirB.api('compteEleve', { eleve_id: un })).code, 404);
+    assert.strictEqual((await dirB.api('recu', { id: premier })).code, 404);
+    assert.strictEqual((await dirB.api('recuAnnuler', { id: premier, motif: 'x' })).code, 404);
+    const par = client(s.base); await par.connecter(A.code, 'parent4', MDP);
+    assert.ok((await par.api('compteEleve', { eleve_id: un })).ok); assert.ok((await par.api('recu', { id: premier })).ok);
+    assert.strictEqual((await par.api('compteEleve', { eleve_id: eleves[1].id })).code, 404);
+    for (const a of ['encaisser', 'impayes', 'recuAnnuler', 'fraisContexte', 'remise']) assert.strictEqual((await par.api(a, { eleve_id: un, id: premier })).code, 403, a);
+    // restauration : les numéros déjà remis ne sont pas réutilisés
+    const sv = (await dirA.api('sauvegarder')).sauvegarde;
+    await payer('1'); // reçu 14, donné à la famille
+    assert.ok((await dirA.api('restaurer', { id: sv.id, confirme: A.code })).ok);
+    assert.strictEqual(Number((await dirA.api('recu', { id: (await payer('1')).id })).recu.numero), 15);
+    // suppression du dossier : les reçus restent, sans le nom
+    const m = (await dirA.api('dossier', { id: un })).eleve.matricule;
+    assert.ok((await dirA.api('eleveSupprimer', { id: un, confirme: m })).ok);
+    const r = (await dirA.api('recu', { id: premier })).recu; assert.strictEqual(r.donnees.eleve.nom, '—'); assert.strictEqual(r.donnees.eleve.matricule, m);
+  });
   await t.test('démonstration : cinq rôles, actions bloquées, invisible ailleurs', async () => {
     const c = client(s.base); const r = await c.connecter('DEMO', 'demo', 'demo'); assert.strictEqual(r.utilisateur.demo, true);
     assert.strictEqual((await c.api('eleves')).eleves.length, 6);
@@ -258,6 +307,7 @@ test('socle', async t => {
     const bul = (await c.api('bulletins')).bulletins; assert.ok(bul.length);
     assert.ok((await c.api('bulletin', { eleve_id: bul[0].eleve_id, periode_id: bul[0].periode_id })).bulletin.generale > 0);
     await c.api('demoRole', { role: 'comptable' });
+    assert.ok((await c.api('impayes')).impayes.length);
     for (const a of ['grille', 'seances']) assert.strictEqual((await c.api(a)).code, 403, a);
     await c.api('demoRole', { role: 'parent' });
     assert.ok((await c.api('grille')).creneaux.every(k => ['1AM A', '5AP A'].includes(k.classe)));

@@ -200,11 +200,13 @@ function numeroInternational(tel) {
 }
 /* Message préparé, que l'école envoie elle-même. Ni motif, ni santé, ni note. */
 function prevenir(a) {
-  if (!a.responsable) return null;
-  var texte = t('msg_absence').replace('{eleve}', nomEleve(a)).replace('{etat}', t('p_' + a.etat)).replace('{date}', a.date).replace('{ecole}', ME.ecole);
-  return h('div', { 'class': 'ligne' }, h('span', { 'class': 'aide' }, a.responsable.nom),
-    a.responsable.telephone ? h('a', { 'class': 'bouton', target: '_blank', rel: 'noopener', href: 'https://wa.me/' + numeroInternational(a.responsable.telephone) + '?text=' + encodeURIComponent(texte) }, 'WhatsApp') : null,
-    a.responsable.email ? h('a', { 'class': 'bouton', href: 'mailto:' + encodeURIComponent(a.responsable.email).replace('%40', '@') + '?subject=' + encodeURIComponent(ME.ecole) + '&body=' + encodeURIComponent(texte) }, t('email')) : null);
+  return liensMessage(a.responsable, t('msg_absence').replace('{eleve}', nomEleve(a)).replace('{etat}', t('p_' + a.etat)).replace('{date}', a.date).replace('{ecole}', ME.ecole));
+}
+function liensMessage(resp, texte) {
+  if (!resp) return null;
+  return h('div', { 'class': 'ligne' }, h('span', { 'class': 'aide' }, resp.nom),
+    resp.telephone ? h('a', { 'class': 'bouton', target: '_blank', rel: 'noopener', href: 'https://wa.me/' + numeroInternational(resp.telephone) + '?text=' + encodeURIComponent(texte) }, 'WhatsApp') : null,
+    resp.email ? h('a', { 'class': 'bouton', href: 'mailto:' + encodeURIComponent(resp.email).replace('%40', '@') + '?subject=' + encodeURIComponent(ME.ecole) + '&body=' + encodeURIComponent(texte) }, t('email')) : null);
 }
 var PERIODE = {};
 V.absences = function (arg, z) {

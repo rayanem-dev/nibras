@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "appli": "nibras",
- "version": "2026.12.26.4",
+ "version": "2026.12.26.5",
  "passages": [
   {
    "id": "connexion",
@@ -385,6 +385,54 @@
    "titre": "المصادقة على الكشوف ونشرها",
    "texte": "تصادق الإدارة على نقاط القسم ثم تنشر، فيرى الأولياء الكشوف. بعد أي تصحيح ينتج «إعادة الإصدار» كشفاً جديداً مؤرخاً.",
    "url": "#/aide/bulletins",
+   "audience": "responsable"
+  },
+  {
+   "id": "frais",
+   "langue": "fr",
+   "titre": "Créer les tarifs et les échéances",
+   "texte": "Dans « Frais », saisissez les tarifs de l'école, puis « Créer les échéances » pour une classe ou un niveau. Un élève n'est jamais facturé deux fois pour le même tarif.",
+   "url": "#/aide/frais",
+   "audience": "responsable"
+  },
+  {
+   "id": "frais",
+   "langue": "en",
+   "titre": "Create fees and instalments",
+   "texte": "In “Fees”, enter the school's tariffs, then “Create instalments” for a class or level. A student is never charged twice for the same fee.",
+   "url": "#/aide/frais",
+   "audience": "responsable"
+  },
+  {
+   "id": "frais",
+   "langue": "ar",
+   "titre": "إنشاء التعريفات والأقساط",
+   "texte": "في «الرسوم» أدخل تعريفات المدرسة ثم «إنشاء الأقساط» لقسم أو مستوى. لا يُحتسب على التلميذ نفس التعريفة مرتين.",
+   "url": "#/aide/frais",
+   "audience": "responsable"
+  },
+  {
+   "id": "recus",
+   "langue": "fr",
+   "titre": "Encaisser et annuler un reçu",
+   "texte": "Ouvrez le compte de l'élève puis « Encaisser » : le montant va d'abord sur l'échéance la plus ancienne et un reçu numéroté est émis. Un reçu ne se modifie pas : annulez-le avec un motif.",
+   "url": "#/aide/recus",
+   "audience": "responsable"
+  },
+  {
+   "id": "recus",
+   "langue": "en",
+   "titre": "Record a payment and cancel a receipt",
+   "texte": "Open the student account then “Record payment”: the amount goes to the oldest instalment first and a numbered receipt is issued. A receipt cannot be edited: cancel it with a reason.",
+   "url": "#/aide/recus",
+   "audience": "responsable"
+  },
+  {
+   "id": "recus",
+   "langue": "ar",
+   "titre": "تسجيل دفعة وإلغاء وصل",
+   "texte": "افتح حساب التلميذ ثم «تسجيل دفعة»: يُوزع المبلغ على أقدم قسط أولاً ويصدر وصل مرقم. لا يُعدل الوصل: ألغه مع ذكر السبب.",
+   "url": "#/aide/recus",
    "audience": "responsable"
   }
  ]

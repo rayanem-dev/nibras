@@ -276,6 +276,7 @@ final class Ecole
         if ($m === false) throw new Refus('introuvable', 404);
         if (trim($confirme) !== $m) throw new Refus('confirmation', 422);
         Sauvegardes::creer($code, 'manuelle', $par);
+        Frais::anonymiser($e, $id);
         q('DELETE FROM eleves WHERE id = ? AND ecole_id = ?', [$id, $e]);
         self::retirerSiSansEnfant($e);
     }
@@ -291,6 +292,8 @@ final class Ecole
                 'inscriptions' => q('SELECT a.libelle AS annee, c.nom AS classe FROM inscriptions i JOIN annees a ON a.id = i.annee_id JOIN classes c ON c.id = i.classe_id WHERE i.eleve_id = ? AND i.ecole_id = ?', [$eleve, $e])->fetchAll(),
                 'responsables' => q('SELECT r.nom, r.telephone, r.email, er.lien, er.recuperation, er.payeur FROM eleve_responsable er JOIN responsables r ON r.id = er.responsable_id WHERE er.eleve_id = ? AND er.ecole_id = ?', [$eleve, $e])->fetchAll(),
                 'absences' => Temps::absencesEleve($e, $eleve),
+                'echeances' => q('SELECT libelle, date_due, montant, remise, motif FROM echeances WHERE eleve_id = ? AND ecole_id = ?', [$eleve, $e])->fetchAll(),
+                'recus' => q('SELECT exercice, numero, montant, mode, jour_date, annule_le FROM reglements WHERE eleve_id = ? AND ecole_id = ?', [$eleve, $e])->fetchAll(),
                 'bulletins' => array_map(fn($x) => json_decode($x, true), q('SELECT donnees FROM bulletins WHERE eleve_id = ? AND ecole_id = ?', [$eleve, $e])->fetchAll(PDO::FETCH_COLUMN))];
         }
         $d = ['comptes' => q('SELECT id, identifiant, nom, email, actif FROM utilisateurs WHERE ecole_id = ?', [$e])->fetchAll()];

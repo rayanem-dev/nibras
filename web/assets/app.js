@@ -1,6 +1,6 @@
 'use strict';
 /* Nibras : interface. Le texte des données est toujours posé par textContent (jamais innerHTML). */
-var VERSION = '2026.12.26.4';
+var VERSION = '2026.12.26.5';
 var L = 'fr', ME = null, CSRF = '', FLASH = null, RENDU = 0;
 var $ = function (s) { return document.querySelector(s); };
 function t(k) { var x = TEXTES[k]; return x ? x[{ fr: 0, en: 1, ar: 2 }[L]] : k; }
@@ -190,13 +190,14 @@ function menu() {
   else if (est('enseignant')) m.push('structure', 'emploi', 'appel', 'notes');
   else if (est('parent')) m.push('emploi');
   if (!bureau() && est('parent')) m.push('bulletins');
+  if (bureau() || est('comptable') || est('parent')) m.push('frais');
   if (est('direction')) m = m.concat(ME.demo ? ['journal'] : ['comptes', 'reglages', 'sauvegardes', 'journal']);
   return m.concat(ME.demo ? ['aide'] : ['compte', 'aide']);
 }
 function rendre() {
   var tour = ++RENDU, p = location.hash.replace(/^#\/?/, '').split('/'), vue = p[0] || (ME ? 'accueil' : 'connexion'), arg = p[1];
   var publiques = ['aide', 'nouveautes', 'confidentialite', 'motdepasse'];
-  var parent = vue === 'eleve' || vue === 'importer' ? 'eleves' : vue;
+  var parent = vue === 'eleve' || vue === 'importer' ? 'eleves' : vue === 'recu' ? 'frais' : vue;
   if (ME && (vue === 'connexion' || vue === 'oublie' || (menu().indexOf(parent) < 0 && publiques.indexOf(vue) < 0) || (vue === 'importer' && !bureau()))) vue = parent = 'accueil';
   if (!ME && publiques.indexOf(vue) < 0 && vue !== 'oublie') vue = 'connexion';
   var nav = $('#nav'); nav.textContent = ''; nav.hidden = !ME; nav.setAttribute('aria-label', t('menu'));

@@ -36,7 +36,7 @@ final class Demo
         db()->beginTransaction();
         try {
             $e = (int)q('SELECT id FROM ecoles WHERE code = ?', [self::CODE])->fetchColumn();
-            if ($e) foreach (array_reverse(AdaptateurNibras::TABLES) as $t) q("DELETE FROM `$t` WHERE ecole_id = ?", [$e]);
+            if ($e) foreach (['compteurs', ...array_reverse(AdaptateurNibras::TABLES)] as $t) q("DELETE FROM `$t` WHERE ecole_id = ?", [$e]);
             else {
                 q('INSERT INTO ecoles (code, nom) VALUES (?, ?)', [self::CODE, 'École Démo']);
                 $e = (int)db()->lastInsertId();
@@ -113,5 +113,9 @@ final class Demo
         }
         q('INSERT INTO appreciations (ecole_id, eleve_id, periode_id, matiere_id, texte) VALUES (?, ?, ?, 0, ?)', [$e, $inscrits[0], $periode, 'Bon trimestre, continuez ainsi.']);
         Notes::changerEtat($dir, ['classe_id' => $cl[1], 'periode_id' => $periode, 'etat' => 'publie']);
+        // Frais fictifs, échus à la rentrée : un règlement partiel montre un reçu et un impayé.
+        $tarif = Frais::enregistrerFrais($dir, ['libelle' => 'Frais de démonstration', 'categorie' => 'scolarite', 'montant' => '1000', 'echeances' => 3, 'intervalle' => 3]);
+        Frais::generer($dir, ['frais_id' => $tarif, 'cible' => 'classe', 'id' => $cl[1], 'premiere' => "$debut-09-05"]);
+        Frais::encaisser($dir, ['eleve_id' => $inscrits[0], 'montant' => '500', 'mode' => 'especes', 'date' => date('Y-m-d')]);
     }
 }

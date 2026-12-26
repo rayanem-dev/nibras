@@ -20,6 +20,8 @@ final class Api
         'notesContexte' => ['membre', false], 'notesClasse' => ['membre', false], 'evaluation' => ['membre', false], 'evaluationEnregistrer' => ['membre', true], 'evaluationSupprimer' => ['membre', true],
         'notesSaisir' => ['membre', true], 'appreciations' => ['membre', false], 'appreciationsEnregistrer' => ['membre', true], 'notesEtat' => ['direction', true], 'notesRegler' => ['direction', true],
         'bulletins' => ['membre', false], 'bulletin' => ['membre', false],
+        'fraisContexte' => ['membre', false], 'fraisEnregistrer' => ['membre', true], 'fraisSupprimer' => ['membre', true], 'fraisRegler' => ['direction', true], 'echeancierGenerer' => ['membre', true],
+        'compteEleve' => ['membre', false], 'remise' => ['direction', true], 'echeanceSupprimer' => ['membre', true], 'encaisser' => ['membre', true], 'recu' => ['membre', false], 'recuAnnuler' => ['membre', true], 'impayes' => ['membre', false],
         'absences' => ['bureau', false], 'justifier' => ['bureau', true], 'cartes' => ['bureau', true], 'carteRenouveler' => ['bureau', true],
         'ecoles' => ['editeur', false], 'ecoleCreer' => ['editeur', true], 'ecoleLicence' => ['editeur', true], 'ecoleLien' => ['editeur', true],
     ];
@@ -464,6 +466,55 @@ final class Api
 
     private static function bulletins(array $b, array $u): array { self::ecole($u); return ['bulletins' => Notes::bulletinsPublies($u)]; }
     private static function bulletin(array $b, array $u): array { self::ecole($u); return Notes::bulletin($u, (int)($b['eleve_id'] ?? 0), (int)($b['periode_id'] ?? 0)); }
+
+    // ----- frais (les rôles sont vérifiés dans Frais) -----
+    private static function fraisContexte(array $b, array $u): array { self::ecole($u); return Frais::contexte($u); }
+    private static function fraisRegler(array $b, array $u): array { self::ecole($u); Frais::regler($u, $b); return []; }
+
+    private static function fraisEnregistrer(array $b, array $u): array
+    {
+        $e = self::ecole($u);
+        $id = Frais::enregistrerFrais($u, $b);
+        journal($e, $u['id'], 'tarif', 'frais:' . $id);
+        return ['id' => $id];
+    }
+
+    private static function fraisSupprimer(array $b, array $u): array
+    {
+        $e = self::ecole($u);
+        Frais::supprimerFrais($u, (int)($b['id'] ?? 0));
+        journal($e, $u['id'], 'tarif', 'frais:' . (int)$b['id']);
+        return [];
+    }
+
+    private static function echeancierGenerer(array $b, array $u): array
+    {
+        $e = self::ecole($u);
+        $n = Frais::generer($u, $b);
+        journal($e, $u['id'], 'echeancier', 'frais:' . (int)$b['frais_id'] . ' eleves:' . $n);
+        return ['eleves' => $n];
+    }
+
+    private static function compteEleve(array $b, array $u): array { self::ecole($u); return Frais::compte($u, (int)($b['eleve_id'] ?? 0)); }
+
+    private static function remise(array $b, array $u): array
+    {
+        $e = self::ecole($u);
+        journal($e, $u['id'], 'remise', 'eleve:' . Frais::remise($u, $b));
+        return [];
+    }
+
+    private static function echeanceSupprimer(array $b, array $u): array
+    {
+        $e = self::ecole($u);
+        journal($e, $u['id'], 'echeance_supprimee', 'eleve:' . Frais::supprimerEcheance($u, (int)($b['id'] ?? 0)));
+        return [];
+    }
+
+    private static function encaisser(array $b, array $u): array { self::ecole($u); return ['id' => Frais::encaisser($u, $b)]; }
+    private static function recu(array $b, array $u): array { self::ecole($u); return Frais::recu($u, (int)($b['id'] ?? 0)); }
+    private static function recuAnnuler(array $b, array $u): array { self::ecole($u); Frais::annulerRecu($u, $b); return []; }
+    private static function impayes(array $b, array $u): array { self::ecole($u); return Frais::impayes($u); }
 
     // ----- éditeur : clients et licences, aucune donnée d'élève -----
     private static function ecoles(): array
