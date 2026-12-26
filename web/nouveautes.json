@@ -1,6 +1,22 @@
 {
  "versions": [
   {
+   "version": "2026.12.26.7",
+   "date": "2026-12-26",
+   "fr": [
+    "Application Android d'essai.",
+    "Manuel et aide complétés."
+   ],
+   "en": [
+    "Test Android app.",
+    "Completed guide and help."
+   ],
+   "ar": [
+    "تطبيق أندرويد تجريبي.",
+    "استكمال الدليل والمساعدة."
+   ]
+  },
+  {
    "version": "2026.12.26.6",
    "date": "2026-12-26",
    "fr": [

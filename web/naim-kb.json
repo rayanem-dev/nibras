@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "appli": "nibras",
- "version": "2026.12.26.6",
+ "version": "2026.12.26.7",
  "passages": [
   {
    "id": "connexion",
@@ -481,6 +481,30 @@
    "titre": "متابعة طفلك",
    "texte": "تلخص الصفحة الرئيسية للأولياء غيابات كل طفل والمستحقات والكشوف. من «الملف» أرسل إلى المدرسة سبب الغياب.",
    "url": "#/aide/suivi",
+   "audience": "utilisateur"
+  },
+  {
+   "id": "installer-android",
+   "langue": "fr",
+   "titre": "Installer Nibras sur téléphone",
+   "texte": "Touchez « Installer » en haut de la page : l'application s'ajoute à l'écran d'accueil. Une connexion Internet est nécessaire.",
+   "url": "#/aide/installer-android",
+   "audience": "utilisateur"
+  },
+  {
+   "id": "installer-android",
+   "langue": "en",
+   "titre": "Install Nibras on a phone",
+   "texte": "Tap “Install” at the top of the page: the app is added to the home screen. An Internet connection is required.",
+   "url": "#/aide/installer-android",
+   "audience": "utilisateur"
+  },
+  {
+   "id": "installer-android",
+   "langue": "ar",
+   "titre": "تثبيت نبراس على الهاتف",
+   "texte": "المس «تثبيت» أعلى الصفحة: يضاف التطبيق إلى الشاشة الرئيسية. يلزم الاتصال بالإنترنت.",
+   "url": "#/aide/installer-android",
    "audience": "utilisateur"
   }
  ]

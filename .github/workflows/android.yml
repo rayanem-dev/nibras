@@ -1,0 +1,56 @@
+# Application Android (TWA, Bubblewrap), compilation MANUELLE. Rien n'est publié sur le Play Store.
+# Avec les secrets ANDROID_* du propriétaire : paquet signé avec sa clé. Sans eux : APK d'essai signé avec une clé jetable.
+name: Android
+on: workflow_dispatch
+permissions: { contents: read }
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: android-actions/setup-android@v3
+      - name: Compiler
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.1.0" > /dev/null
+          mkdir -p "$ANDROID_HOME/tools" ~/.bubblewrap
+          printf '{"jdkPath":"%s","androidSdkPath":"%s"}' "$JAVA_HOME" "$ANDROID_HOME" > ~/.bubblewrap/config.json
+          npm i -g @bubblewrap/cli@1.28.1
+          python3 -m http.server 8000 --bind 127.0.0.1 --directory web > /dev/null 2>&1 &
+          mkdir build-android
+          node dev/android.js manifeste build-android/twa-manifest.json http://127.0.0.1:8000
+          cd build-android
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > nibras-android.keystore
+            export BUBBLEWRAP_KEYSTORE_PASSWORD="$KEYSTORE_PASSWORD" BUBBLEWRAP_KEY_PASSWORD="$KEY_PASSWORD"
+          else
+            echo "::warning::Clé jetable : APK d'essai seulement."
+            PASSE=$(openssl rand -hex 16); KEY_ALIAS=nibras
+            keytool -genkeypair -keystore nibras-android.keystore -alias nibras -keyalg RSA -keysize 2048 -validity 30 -storepass "$PASSE" -keypass "$PASSE" -dname "CN=Essai Nibras"
+            export BUBBLEWRAP_KEYSTORE_PASSWORD="$PASSE" BUBBLEWRAP_KEY_PASSWORD="$PASSE"
+          fi
+          KEY_ALIAS="$KEY_ALIAS" node -e "const f='twa-manifest.json',fs=require('fs'),m=JSON.parse(fs.readFileSync(f));m.signingKey.alias=process.env.KEY_ALIAS;fs.writeFileSync(f,JSON.stringify(m,null,2))"
+          yes | bubblewrap update --skipVersionUpgrade
+          sed -i 's/minifyEnabled true/minifyEnabled false/' app/build.gradle
+          sed -i 's/jcenter()/mavenCentral()/' build.gradle
+          grep -q 'minSdkVersion 24' app/build.gradle || { echo "minSdk 24 absent"; grep -n minSdk app/build.gradle; exit 1; }
+          # Maven Central répond parfois « 429 » : on relance.
+          for i in 1 2 3 4; do bubblewrap build --skipPwaValidation < /dev/null && break || { [ "$i" = 4 ] && exit 1; sleep 30; }; done
+          grep -q ManageDataLauncherActivity app/src/main/AndroidManifest.xml || { echo "ManageDataLauncherActivity absente du manifeste"; exit 1; }
+          "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify --print-certs app-release-signed.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nibras-android
+          path: |
+            build-android/app-release-signed.apk
+            build-android/app-release-bundle.aab
+          retention-days: 30

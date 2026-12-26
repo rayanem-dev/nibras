@@ -26,6 +26,7 @@ jobs:
             [ -n "${!v}" ] || { echo "::error::Réglage manquant : $v (voir docs/MISE-EN-LIGNE.md)"; exit 1; }
           done
           mkdir _site && git archive HEAD:web | tar -x -C _site
+          node dev/android.js assetlinks _site
           php -r '$e = fn($k) => getenv($k) ?: ""; file_put_contents("_site/src/config.php", "<?php return " . var_export([
             "db_dsn" => "mysql:host=" . ($e("DB_HOST") ?: "localhost") . ";dbname=" . $e("DB_NAME") . ";charset=utf8mb4",
             "db_user" => $e("DB_USER"), "db_pass" => $e("DB_PASS"), "app_url" => "https://nibras.jawladev.com",

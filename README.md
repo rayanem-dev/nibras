@@ -5,4 +5,4 @@
 - `tests/` : `node --test tests/*.test.js` puis `node tests/parcours.js` (MariaDB locale, base finissant par `_test`, variables `NIBRAS_TEST_DSN` / `_USER` / `_PASS`).
 - `dev/` : `node dev/generer.js` après toute modification de `dev/aide.json` ou de la version.
 
-État : lots 1 à 6. Restent le kit commercial et l'application Android d'essai (lot 7).
+État : lots 1 à 7. Pas encore en ligne : voir docs/MISE-EN-LIGNE.md.

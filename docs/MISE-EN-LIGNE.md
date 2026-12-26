@@ -4,7 +4,7 @@ Rien n'est publié automatiquement. À faire dans cet ordre.
 
 ## 1. Avant tout
 - Repasser le dépôt en **privé**.
-- Lire la réserve sur les données d'enfants (cahier des charges § 6) : ne saisir aucune vraie donnée d'élève avant la vérification juridique et le choix de l'hébergement. La version actuelle ne gère pas encore les élèves.
+- Lire la réserve sur les données d'enfants (cahier des charges § 6) : ne saisir aucune vraie donnée d'élève avant la vérification juridique et le choix de l'hébergement.
 
 ## 2. Hébergement
 1. Créer le sous-domaine `nibras.jawladev.com` (certificat HTTPS actif, PHP 8.1 ou plus avec `pdo_mysql`, `mbstring`, `openssl`), un compte FTP limité à son dossier, une base MySQL et son utilisateur, la boîte `nibras@jawladev.com`.
@@ -32,3 +32,8 @@ Rien n'est publié automatiquement. À faire dans cet ordre.
 
 ## Interrupteur des décors de fête
 Facultatif : poser `themedynamique.json` à la racine (`{"actif":false}` pour couper). La publication ne le crée ni ne l'écrase.
+
+## Après la mise en ligne
+- Réglages que Nibras propose par défaut et que la direction peut changer : jours de classe (dimanche à jeudi), appel par demi-journée en maternelle et au primaire, 3 trimestres, barèmes /10 et /20, poids 1 / 1 / 2, monnaie DA.
+- Application Android : voir `android/README.md` (clé de signature du propriétaire, empreinte dans `android/empreintes.txt`).
+- Kit commercial : `kit/sortie/`.

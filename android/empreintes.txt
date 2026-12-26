@@ -1,0 +1,2 @@
+# Empreintes SHA-256 des clés de signature (une par ligne), reportées par le propriétaire.
+# Vide : aucun assetlinks.json n’est publié et l’application Android affiche la barre du navigateur.
