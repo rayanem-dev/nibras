@@ -47,5 +47,19 @@ details form{margin-top:10px}
 .personne{border-bottom:1px solid var(--line);padding:6px 0}.personne p{margin:0}
 .demo{background:var(--soft);border:1px solid var(--accent);border-radius:8px;padding:8px 12px;margin-bottom:12px}
 .ok-bloc{background:var(--okbg);color:var(--ok);border-radius:8px;padding:8px 12px}
+.semaine{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:12px}
+.semaine .carte{margin:0}.creneau{border-top:1px solid var(--line);padding:6px 0}.creneau p{margin:0}
+.seances{display:flex;flex-direction:column;gap:8px}.seance.faite{background:var(--okbg);color:var(--ok)}
+.appele{border-top:1px solid var(--line);padding:8px 0}
+.etats{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:6px 0}
+.etat{padding:10px 2px;font-size:13px;overflow-wrap:anywhere}
+.etat[aria-pressed=true]{background:var(--accent);color:var(--on);border-color:var(--accent);font-weight:700}
+.etat.absent[aria-pressed=true]{background:var(--bad);border-color:var(--bad);color:var(--card)}
+video{width:100%;max-width:360px;border-radius:8px}
+.cartes{display:flex;flex-wrap:wrap;gap:12px}.cartes figure{margin:0;text-align:center;break-inside:avoid}
+.carte-qr{border:1px dashed var(--line);border-radius:8px;padding:8px;display:flex;flex-direction:column;align-items:center;background:#fff;color:#000}
+.qr{width:150px;height:150px}
+@media print{header,nav,footer,#bandeau,#lien,#flash,.demo,.sans-impression,.ligne,.bdp,.bdp-prefs,[class^=naim],[class^=bdp]{display:none!important}
+body{background:#fff;color:#000}.semaine{grid-template-columns:repeat(5,1fr);font-size:11px}}
 #bandeau{background:var(--warnbg);color:var(--warn);max-width:1000px;margin:12px auto 0}
 .casse{overflow-wrap:anywhere}

@@ -15,6 +15,9 @@ final class Api
         'eleves' => ['membre', false], 'dossier' => ['membre', false], 'eleveEnregistrer' => ['bureau', true], 'eleveSupprimer' => ['direction', true],
         'responsableEnregistrer' => ['bureau', true], 'responsableRetirer' => ['bureau', true], 'importer' => ['bureau', true], 'exporter' => ['direction', false],
         'demoRole' => ['connecte', false],
+        'grille' => ['membre', false], 'creneauEnregistrer' => ['bureau', true], 'creneauSupprimer' => ['bureau', true], 'tempsRegler' => ['direction', true],
+        'seances' => ['membre', false], 'appel' => ['membre', false], 'appelEnregistrer' => ['membre', true],
+        'absences' => ['bureau', false], 'justifier' => ['bureau', true], 'cartes' => ['bureau', true], 'carteRenouveler' => ['bureau', true],
         'ecoles' => ['editeur', false], 'ecoleCreer' => ['editeur', true], 'ecoleLicence' => ['editeur', true], 'ecoleLien' => ['editeur', true],
     ];
 
@@ -261,7 +264,7 @@ final class Api
         // Lecture de la structure : direction, secrétariat, enseignant. Les autres rôles n'en ont pas besoin.
         if (!array_intersect($u['roles'], ['direction', 'secretariat', 'enseignant'])) throw new Refus('interdit', 403);
         $nom = (string)($b['liste'] ?? '');
-        if ($nom === 'enseignants' && !array_intersect($u['roles'], ['direction', 'secretariat'])) throw new Refus('interdit', 403); // coordonnées : bureau seulement
+        if (in_array($nom, ['enseignants', 'disponibilites'], true) && !array_intersect($u['roles'], ['direction', 'secretariat'])) throw new Refus('interdit', 403); // coordonnées : bureau seulement
         return ['lignes' => Ecole::lister(self::ecole($u), $nom)];
     }
 
@@ -356,6 +359,63 @@ final class Api
         if (!$x) throw new Refus('introuvable', 404);
         self::ouvrir((int)$x['id']);
         return self::moi([], self::utilisateur());
+    }
+
+    // ----- emploi du temps et présences -----
+    private static function grille(array $b, array $u): array { self::ecole($u); return Temps::grille($u); }
+
+    private static function creneauEnregistrer(array $b, array $u): array
+    {
+        $e = self::ecole($u);
+        $r = Temps::enregistrerCreneau($e, $b);
+        journal($e, $u['id'], 'emploi', 'creneau:' . $r['id']);
+        return $r;
+    }
+
+    private static function creneauSupprimer(array $b, array $u): array
+    {
+        $e = self::ecole($u);
+        Temps::supprimerCreneau($e, (int)($b['id'] ?? 0));
+        journal($e, $u['id'], 'emploi', 'creneau:' . (int)$b['id']);
+        return [];
+    }
+
+    private static function tempsRegler(array $b, array $u): array
+    {
+        $e = self::ecole($u);
+        Temps::regler($e, $b);
+        journal($e, $u['id'], 'emploi', 'reglages');
+        return [];
+    }
+
+    private static function seances(array $b, array $u): array
+    {
+        self::ecole($u);
+        $date = empty($b['date']) ? date('Y-m-d') : Comptes::date((string)$b['date']);
+        return ['date' => $date, 'aujourdhui' => date('Y-m-d'), 'seances' => $date > date('Y-m-d') ? [] : Temps::seances($u, $date)];
+    }
+
+    private static function appel(array $b, array $u): array { self::ecole($u); return Temps::appel($u, $b); }
+
+    private static function appelEnregistrer(array $b, array $u): array { self::ecole($u); Temps::enregistrerAppel($u, $b); return []; }
+
+    private static function absences(array $b, array $u): array
+    {
+        $au = empty($b['au']) ? date('Y-m-d') : (string)$b['au'];
+        $du = empty($b['du']) ? date('Y-m-d', strtotime('-30 days')) : (string)$b['du'];
+        return ['du' => $du, 'au' => $au, 'absences' => Temps::absences(self::ecole($u), $du, $au)];
+    }
+
+    private static function justifier(array $b, array $u): array { self::ecole($u); Temps::justifier($u, $b); return []; }
+
+    private static function cartes(array $b, array $u): array { return ['cartes' => Temps::cartes(self::ecole($u), (int)($b['classe_id'] ?? 0))]; }
+
+    private static function carteRenouveler(array $b, array $u): array
+    {
+        $e = self::ecole($u);
+        Temps::renouvelerCarte($e, (int)($b['eleve_id'] ?? 0));
+        journal($e, $u['id'], 'carte', 'eleve:' . (int)$b['eleve_id']);
+        return [];
     }
 
     // ----- éditeur : clients et licences, aucune donnée d'élève -----

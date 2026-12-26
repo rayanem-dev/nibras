@@ -141,6 +141,63 @@ test('socle', async t => {
     assert.ok((await dirA.api('restaurer', { id: sv.id, confirme: A.code })).ok);
     assert.strictEqual((await dirA.api('dossier', { id: un.id })).responsables[0].nom, 'Parent Fictif');
   });
+  await t.test('lot 3 : emploi du temps sans conflit, appel, justification et cartes', async () => {
+    const lignes = async l => (await dirA.api('liste', { liste: l })).lignes;
+    const [classe, autre] = (await lignes('classes')).map(c => c.id), matiere = (await lignes('matieres'))[0].id, fiche = (await lignes('enseignants'))[0].id;
+    const prof2 = (await dirA.api('enregistrer', { liste: 'enseignants', nom: 'Prof Deux' })).id, salle = (await dirA.api('enregistrer', { liste: 'salles', nom: 'S1' })).id;
+    const jour = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Algiers' }).format(new Date()), sem = new Date(jour + 'T12:00:00Z').getUTCDay();
+    const tr = await dirA.api('tempsRegler', { jours: [0, 1, 2, 3, 4, 5, 6] }); assert.ok(tr.ok, JSON.stringify(tr));
+    const cours = d => dirA.api('creneauEnregistrer', { classe_id: classe, matiere_id: matiere, enseignant_id: fiche, salle_id: salle, jour: sem, debut: '08:00', fin: '09:00', ...d });
+    const k = await cours({}); assert.ok(k.ok, k.err);
+    assert.strictEqual((await cours({ enseignant_id: prof2, salle_id: '', debut: '08:30', fin: '09:30' })).err, 'conflit_classe');
+    assert.strictEqual((await cours({ classe_id: autre, salle_id: '' })).err, 'conflit_enseignant');
+    assert.strictEqual((await cours({ classe_id: autre, enseignant_id: prof2 })).err, 'conflit_salle');
+    assert.ok((await cours({ classe_id: autre, enseignant_id: prof2, salle_id: '' })).ok);
+    assert.ok((await cours({ debut: '09:00', fin: '10:00' })).ok, 'deux créneaux qui se touchent');
+    assert.strictEqual((await cours({ debut: '11:00', fin: '10:00' })).err, 'heure');
+    assert.ok((await cours({ id: k.id, fin: '08:45' })).ok, 'un créneau ne se gêne pas lui-même');
+    assert.ok((await dirA.api('enregistrer', { liste: 'disponibilites', enseignant_id: prof2, jour: String(sem), debut: '14:00', fin: '16:00' })).ok);
+    assert.deepStrictEqual((await cours({ enseignant_id: prof2, salle_id: '', debut: '11:00', fin: '12:00' })).alertes, ['disponibilite']);
+    // deux saisies simultanées du même horaire : une seule passe
+    const course = await Promise.all([cours({ debut: '13:00', fin: '14:00' }), dirA.api('creneauEnregistrer', { classe_id: autre, matiere_id: matiere, enseignant_id: fiche, jour: sem, debut: '13:00', fin: '14:00' })]);
+    assert.strictEqual(course.filter(r => r.ok).length, 1);
+    for (const a of ['creneauEnregistrer', 'creneauSupprimer', 'tempsRegler', 'absences', 'justifier', 'cartes', 'carteRenouveler']) assert.strictEqual((await prof.api(a)).code, 403, a);
+    assert.strictEqual((await dirB.api('grille')).creneaux.length, 0);
+    assert.strictEqual((await dirB.api('creneauSupprimer', { id: k.id })).code, 404);
+    // appel : classe de moyen, donc par séance ; l'enseignant ne voit que ses cours
+    const sp = (await prof.api('seances')).seances;
+    assert.ok(sp.length && sp.every(x => x.classe_id === classe || x.classe_id === autre));
+    const s = sp.find(x => x.cle === 'c' + k.id), ref = { classe_id: s.classe_id, date: jour, cle: s.cle };
+    const feuille = await prof.api('appel', ref); assert.ok(feuille.eleves.length);
+    const presences = feuille.eleves.map((e, i) => ({ id: e.id, etat: i ? 'present' : 'absent' })), absent = presences[0].id;
+    assert.ok((await prof.api('appelEnregistrer', { ...ref, presences })).ok);
+    assert.strictEqual((await prof.api('appelEnregistrer', { ...ref, presences: [{ id: 999999, etat: 'absent' }] })).code, 404);
+    const coursDeux = (await dirA.api('seances')).seances.find(x => !sp.some(y => y.cle === x.cle && y.classe_id === x.classe_id));
+    assert.strictEqual((await prof.api('appel', { classe_id: coursDeux.classe_id, date: jour, cle: coursDeux.cle })).code, 404);
+    assert.strictEqual((await dirB.api('appel', ref)).code, 404);
+    const hier = new Date(new Date(jour + 'T12:00:00Z') - 7 * 864e5).toISOString().slice(0, 10);
+    assert.strictEqual((await prof.api('appelEnregistrer', { ...ref, date: hier, presences })).err, 'appel_clos');
+    assert.ok((await dirA.api('appelEnregistrer', { ...ref, date: hier, presences })).ok);
+    // justification conservée tant que l'état ne change pas
+    const abs = (await dirA.api('absences', { du: hier, au: jour })).absences.find(a => a.date === jour && a.eleve_id === absent);
+    assert.ok((await dirA.api('justifier', { seance_id: abs.seance_id, eleve_id: absent, motif: 'Motif fictif' })).ok);
+    assert.strictEqual((await dirB.api('justifier', { seance_id: abs.seance_id, eleve_id: absent, motif: 'x' })).code, 404);
+    await prof.api('appelEnregistrer', { ...ref, presences });
+    const apres = (await prof.api('appel', ref)).eleves.find(e => e.id === absent); assert.strictEqual(apres.motif, null, 'motif caché à l’enseignant');
+    assert.strictEqual((await dirA.api('appel', ref)).eleves.find(e => e.id === absent).motif, 'Motif fictif');
+    assert.ok((await dirA.api('journal')).journal.some(j => j.action === 'appel_modifie'));
+    // cartes : identifiant aléatoire, remplaçable
+    const c1 = (await dirA.api('cartes', { classe_id: classe })).cartes, avant = c1[0].jeton; assert.match(avant, /^[0-9a-f]{24}$/);
+    await dirA.api('carteRenouveler', { eleve_id: c1[0].id });
+    assert.notStrictEqual((await dirA.api('cartes', { classe_id: classe })).cartes.find(c => c.id === c1[0].id).jeton, avant);
+    assert.strictEqual((await dirB.api('cartes', { classe_id: classe })).code, 404);
+    // sauvegarde et restauration reprennent emploi du temps et appels
+    const sv = (await dirA.api('sauvegarder')).sauvegarde; assert.ok(sv);
+    await dirA.api('creneauSupprimer', { id: k.id });
+    assert.ok((await dirA.api('restaurer', { id: sv.id, confirme: A.code })).ok);
+    assert.ok((await dirA.api('grille')).creneaux.some(x => x.id === k.id));
+    assert.ok((await dirA.api('absences', { du: hier, au: jour })).absences.length);
+  });
   await t.test('démonstration : cinq rôles, actions bloquées, invisible ailleurs', async () => {
     const c = client(s.base); const r = await c.connecter('DEMO', 'demo', 'demo'); assert.strictEqual(r.utilisateur.demo, true);
     assert.strictEqual((await c.api('eleves')).eleves.length, 6);
@@ -148,6 +205,12 @@ test('socle', async t => {
     for (const [role, n] of [['secretariat', 6], ['enseignant', 2], ['comptable', 6], ['parent', 2]]) {
       assert.ok((await c.api('demoRole', { role })).ok, role); assert.strictEqual((await c.api('eleves')).eleves.length, n, role);
     }
+    await c.api('demoRole', { role: 'enseignant' });
+    assert.ok((await c.api('seances')).seances.length && (await c.api('grille')).creneaux.length);
+    await c.api('demoRole', { role: 'comptable' });
+    for (const a of ['grille', 'seances']) assert.strictEqual((await c.api(a)).code, 403, a);
+    await c.api('demoRole', { role: 'parent' });
+    assert.ok((await c.api('grille')).creneaux.every(k => ['1AM A', '5AP A'].includes(k.classe)));
     assert.strictEqual((await dirA.api('demoRole', { role: 'direction' })).code, 403);
     assert.ok(!(await ed.api('ecoles')).ecoles.some(e => e.code === 'DEMO'));
     assert.ok(!(await signer(s.base, 'GET', '/jawla-admin/v1/clients')).clients.some(x => x.nom === 'École Démo'));

@@ -10,11 +10,11 @@ test('aucune traduction manquante, arabe en écriture arabe', () => {
   }
 });
 test('toute clé utilisée existe', () => {
-  const js = lire('web/assets/app.js') + lire('web/assets/ecole.js');
+  const js = lire('web/assets/app.js') + lire('web/assets/ecole.js') + lire('web/assets/temps.js');
   for (const m of js.matchAll(/(?:\bt|champ|bouton|valider|dire)\('([a-z0-9_]+)'/g)) if (!m[1].endsWith('_')) assert.ok(T[m[1]], m[1]);
 });
 test('chaque code de refus du serveur a un message', () => {
-  const php = ['Comptes', 'Api', 'Ecole'].map(f => lire(`web/src/${f}.php`)).join('');
+  const php = ['Comptes', 'Api', 'Ecole', 'Temps'].map(f => lire(`web/src/${f}.php`)).join('');
   const console_ = ['action', 'valeur', 'date', 'deja_payant', 'introuvable', 'methode', 'corps']; // console signée ou appel mal formé
   for (const m of php.matchAll(/Refus\('([a-z_]+)'/g)) if (!console_.includes(m[1])) assert.ok(T['err_' + m[1]], m[1]);
 });
@@ -38,7 +38,7 @@ test('toute table de la base est sauvegardée ou écartée explicitement', () =>
   for (const f of fs.readdirSync(path.join(__dirname, '../web/src/sql'))) for (const m of lire('web/src/sql/' + f).matchAll(/CREATE TABLE (\w+)/g)) assert.ok(connues.includes(m[1]), m[1]);
 });
 test('aucune adresse interdite, briques présentes, scripts en ligne absents', () => {
-  for (const f of ['web/index.html', 'web/assets/app.js', 'web/assets/ecole.js', 'web/manifest.json', 'web/.htaccess']) assert.doesNotMatch(lire(f), /github\.io|raw\.githubusercontent/, f);
+  for (const f of ['web/index.html', 'web/assets/app.js', 'web/assets/ecole.js', 'web/assets/temps.js', 'web/manifest.json', 'web/.htaccess']) assert.doesNotMatch(lire(f), /github\.io|raw\.githubusercontent/, f);
   assert.doesNotMatch(lire('web/index.html'), /<script>|\son\w+=/);
-  for (const f of ['app', 'ecole']) assert.doesNotMatch(lire(`web/assets/${f}.js`), /\.innerHTML\s*=/);
+  for (const f of ['app', 'ecole', 'temps']) assert.doesNotMatch(lire(`web/assets/${f}.js`), /\.innerHTML\s*=/);
 });

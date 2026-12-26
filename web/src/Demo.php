@@ -85,8 +85,21 @@ final class Demo
             $u = ['ecole_id' => $e, 'roles' => ['direction']];
             // « Parent Démo » a deux enfants (la première et le dernier élève), les autres ont un responsable sans compte.
             Ecole::enregistrerResponsable($u, $id, in_array($i, [0, 5], true)
-                ? ['nom' => 'Parent Démo', 'lien' => 'mere', 'utilisateur_id' => (string)$comptes['parent'], 'recuperation' => 1, 'payeur' => 1]
+                ? ['nom' => 'Parent Démo', 'lien' => 'mere', 'telephone' => '0000 000 000', 'utilisateur_id' => (string)$comptes['parent'], 'recuperation' => 1, 'payeur' => 1]
                 : ['nom' => 'Responsable de ' . $prenom, 'lien' => 'pere', 'recuperation' => 1]);
+        }
+        // Emploi du temps et un appel fictifs. La démonstration se visite n'importe quel jour : classe tous les jours.
+        Temps::regler($e, ['jours' => [0, 1, 2, 3, 4, 5, 6]]);
+        foreach (range(0, 6) as $jour) {
+            foreach ([[$cl[1], $mat[0], $prof, $salle[1], '08:00', '09:00'], [$cl[2], $mat[3], $prof2, $salle[2], '08:00', '10:00'], [$cl[1], $mat[2], $prof2, $salle[1], '10:00', '11:00']] as [$c, $m, $n, $s, $d, $f]) {
+                Temps::enregistrerCreneau($e, ['classe_id' => (string)$c, 'matiere_id' => (string)$m, 'enseignant_id' => (string)$n, 'salle_id' => (string)$s, 'jour' => $jour, 'debut' => $d, 'fin' => $f]);
+            }
+        }
+        $hier = date('Y-m-d', strtotime('-1 day'));
+        q('INSERT INTO seances (ecole_id, classe_id, jour_date, cle, libelle, debut, saisi_le) VALUES (?, ?, ?, ?, ?, ?, ?)', [$e, $cl[0], $hier, 'am', null, null, date('Y-m-d H:i:s')]);
+        $z = (int)db()->lastInsertId();
+        foreach (q('SELECT eleve_id FROM inscriptions WHERE ecole_id = ? AND classe_id = ? ORDER BY eleve_id', [$e, $cl[0]])->fetchAll(PDO::FETCH_COLUMN) as $i => $x) {
+            q('INSERT INTO presences (ecole_id, seance_id, eleve_id, etat) VALUES (?, ?, ?, ?)', [$e, $z, $x, $i ? 'retard' : 'absent']);
         }
     }
 }

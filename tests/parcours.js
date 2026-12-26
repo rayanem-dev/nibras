@@ -19,15 +19,22 @@ const MDP = 'mot-de-passe-d-essai';
   const eleve = (await dir.api('eleveEnregistrer', { nom: 'Exemple', prenom: 'Lina', sexe: 'f', naissance: '2015-03-12', regime: 'externe', etat: 'inscrit', classe_id: classe, consigne: 'Allergie fictive' })).id;
   await dir.api('responsableEnregistrer', { eleve_id: eleve, nom: 'Responsable Fictif', lien: 'mere', telephone: '0000 000 000' });
 
+  const matiere = await poser('matieres', { nom: 'Mathématiques' }), fiche = await poser('enseignants', { nom: 'Enseignant Fictif' });
+  await dir.api('tempsRegler', { jours: [0, 1, 2, 3, 4, 5, 6] });
+  const aujourdhui = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Algiers' }).format(new Date());
+  const cours = (await dir.api('creneauEnregistrer', { classe_id: classe, matiere_id: matiere, enseignant_id: fiche, jour: new Date(aujourdhui + 'T12:00:00Z').getUTCDay(), debut: '08:00', fin: '09:00' })).id;
+  const feuille = `appel/${classe}_${aujourdhui}_c${cours}`;
+  await dir.api('appelEnregistrer', { classe_id: classe, date: aujourdhui, cle: 'c' + cours, presences: [{ id: eleve, etat: 'absent' }] });
+
   const demo = ['', 'eleves', 'aide'];
   const profils = {
-    demoBureau: [['DEMO', 'demo', 'demo'], [...demo, 'structure', 'enseignants', 'journal', 'eleve/nouveau', 'importer']],
-    demoProf: [['DEMO', 'demo-prof', 'demo'], [...demo, 'structure']],
-    demoParent: [['DEMO', 'demo-parent', 'demo'], demo],
+    demoBureau: [['DEMO', 'demo', 'demo'], [...demo, 'structure', 'enseignants', 'emploi', 'appel', 'appel/cartes', 'absences', 'journal', 'eleve/nouveau', 'importer']],
+    demoProf: [['DEMO', 'demo-prof', 'demo'], [...demo, 'structure', 'emploi', 'appel']],
+    demoParent: [['DEMO', 'demo-parent', 'demo'], [...demo, 'emploi']],
     demoComptable: [['DEMO', 'demo-comptable', 'demo'], demo],
     visiteur: [null, ['', 'oublie', 'aide', 'nouveautes', 'confidentialite', 'motdepasse/inconnu']],
     editeur: [['ADMIN', ADMIN.identifiant, ADMIN.mdp], ['', 'ecoles', 'sauvegardes', 'compte', 'aide']],
-    direction: [[e.code, 'direction', MDP], ['', 'eleves', `eleve/${eleve}`, 'eleve/nouveau', 'importer', 'structure', 'enseignants', 'comptes', 'reglages', 'sauvegardes', 'journal', 'compte', 'aide', 'nouveautes']],
+    direction: [[e.code, 'direction', MDP], ['', 'eleves', `eleve/${eleve}`, 'eleve/nouveau', 'importer', 'structure', 'enseignants', 'emploi', 'appel', feuille, 'appel/cartes', 'absences', 'comptes', 'reglages', 'sauvegardes', 'journal', 'compte', 'aide', 'nouveautes']],
     enseignant: [[e.code, 'prof', MDP], ['', 'eleves', 'structure', 'compte', 'aide']],
   };
   const navigateur = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
@@ -56,6 +63,7 @@ const MDP = 'mot-de-passe-d-essai';
           await page.waitForLoadState('networkidle'); ecrans++;
           // tous les volets dépliés, pour contrôler aussi les formulaires
           await page.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = true; }));
+          if (route === 'appel/cartes') { await page.selectOption('#vue select[aria-label]', { index: 1 }); await page.waitForSelector('.qr'); }
           const d = await page.evaluate(() => {
             const fixes = [...document.querySelectorAll('body *')].filter(x => ['fixed', 'sticky'].includes(getComputedStyle(x).position) && x.getBoundingClientRect().width > 0 && getComputedStyle(x).visibility !== 'hidden' && getComputedStyle(x).pointerEvents !== 'none');
             const chocs = [];
@@ -65,6 +73,9 @@ const MDP = 'mot-de-passe-d-essai';
           if (d.deborde > 0 || d.chocs.length || d.sale || d.vide || d.dir !== (langue === 'ar' ? 'rtl' : 'ltr')) problemes.push(`${ou} : ${JSON.stringify(d)}`);
           if (process.env.CAPTURES && langue === 'ar' && theme === 'dark' && largeur === 390 && route === `eleve/${eleve}` && profil === 'direction') await page.screenshot({ path: process.env.CAPTURES + '/dossier-ar.png', fullPage: true });
           if (process.env.CAPTURES && langue === 'fr' && theme === 'light' && largeur === 1280 && route === 'eleves' && profil === 'demoBureau') await page.screenshot({ path: process.env.CAPTURES + '/eleves.png' });
+          if (process.env.CAPTURES && langue === 'fr' && theme === 'light' && largeur === 390 && route === feuille && profil === 'direction') await page.screenshot({ path: process.env.CAPTURES + '/appel.png' });
+          if (process.env.CAPTURES && langue === 'ar' && theme === 'light' && largeur === 1280 && route === 'emploi' && profil === 'demoBureau') await page.screenshot({ path: process.env.CAPTURES + '/emploi-ar.png' });
+          if (process.env.CAPTURES && langue === 'fr' && theme === 'light' && largeur === 1280 && route === 'appel/cartes' && profil === 'direction') await page.screenshot({ path: process.env.CAPTURES + '/cartes.png' });
           if (process.env.CAPTURES && langue === 'fr' && theme === 'light' && largeur === 390 && profil === 'visiteur' && !route) await page.screenshot({ path: process.env.CAPTURES + '/connexion.png' });
         }
       }

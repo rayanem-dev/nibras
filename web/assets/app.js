@@ -1,6 +1,6 @@
 'use strict';
 /* Nibras : interface. Le texte des données est toujours posé par textContent (jamais innerHTML). */
-var VERSION = '2026.12.26.2';
+var VERSION = '2026.12.26.3';
 var L = 'fr', ME = null, CSRF = '', FLASH = null, RENDU = 0;
 var $ = function (s) { return document.querySelector(s); };
 function t(k) { var x = TEXTES[k]; return x ? x[{ fr: 0, en: 1, ar: 2 }[L]] : k; }
@@ -45,7 +45,7 @@ function api(action, donnees) {
 function formulaire(classe, fn) {
   var f = h('form', { 'class': classe, onsubmit: function (ev) {
     ev.preventDefault(); var b = f.querySelector('button[type=submit]'); b.disabled = true;
-    var d = {}; new FormData(f).forEach(function (v, k) { if (k === 'roles') (d.roles = d.roles || []).push(v); else d[k] = v; });
+    var d = {}; new FormData(f).forEach(function (v, k) { if (k === 'roles' || k === 'jours') (d[k] = d[k] || []).push(v); else d[k] = v; });
     Promise.resolve(fn(d, f)).catch(function () {}).then(function () { b.disabled = false; });
   } });
   for (var i = 2; i < arguments.length; i++) [].concat(arguments[i]).forEach(function (x) { f.append(x); });
@@ -104,7 +104,8 @@ V.confidentialite = function () { return h('div', null, h('h1', null, t('confide
 /* ----- vues connectées ----- */
 V.accueil = function (arg, z) {
   z.append(h('h1', null, t('bienvenue') + ' ', h('bdi', null, ME.nom)), carte(ME.ecole, h('p', null, ME.roles.map(t).join(' · ') || t('editeur')), h('p', { 'class': 'aide' }, t('a_venir'))));
-  return !ME.editeur && bureau() ? tableauDeBord(z) : Promise.resolve();
+  if (ME.editeur) return Promise.resolve();
+  return bureau() ? tableauDeBord(z) : est('enseignant') ? maJournee(z) : Promise.resolve();
 };
 function cases(choisis) {
   return h('fieldset', null, h('legend', null, t('roles')), ['direction', 'secretariat', 'enseignant', 'comptable', 'parent'].map(function (r) {
@@ -185,7 +186,9 @@ function menu() {
   if (ME.editeur) return ['accueil', 'ecoles', 'sauvegardes', 'compte', 'aide'];
   if (ME.licence && ME.licence.etat === 'suspendu') return ['accueil'];
   var m = ['accueil', 'eleves'];
-  if (bureau()) m.push('structure', 'enseignants'); else if (est('enseignant')) m.push('structure');
+  if (bureau()) m.push('structure', 'enseignants', 'emploi', 'appel', 'absences');
+  else if (est('enseignant')) m.push('structure', 'emploi', 'appel');
+  else if (est('parent')) m.push('emploi');
   if (est('direction')) m = m.concat(ME.demo ? ['journal'] : ['comptes', 'reglages', 'sauvegardes', 'journal']);
   return m.concat(ME.demo ? ['aide'] : ['compte', 'aide']);
 }

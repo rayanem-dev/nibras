@@ -1,6 +1,25 @@
 {
  "versions": [
   {
+   "version": "2026.12.26.3",
+   "date": "2026-12-26",
+   "fr": [
+    "Emploi du temps par classe, enseignant ou salle, sans double réservation.",
+    "Appel sur téléphone, avec ou sans cartes QR.",
+    "Absences : justification et message préparé pour les familles."
+   ],
+   "en": [
+    "Timetable by class, teacher or room, with no double booking.",
+    "Roll call on the phone, with or without QR cards.",
+    "Absences: excuses and a ready-made message for families."
+   ],
+   "ar": [
+    "استعمال الزمن حسب القسم أو الأستاذ أو القاعة دون تعارض.",
+    "المناداة من الهاتف، مع بطاقات QR أو بدونها.",
+    "الغيابات: التبرير ورسالة جاهزة للأولياء."
+   ]
+  },
+  {
    "version": "2026.12.26.2",
    "date": "2026-12-26",
    "fr": [

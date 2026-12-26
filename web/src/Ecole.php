@@ -8,6 +8,7 @@ final class Ecole
 {
     /** Listes simples : champ => [type, obligatoire, argument]. « ref » = identifiant d'une ligne de la même école. */
     const LISTES = [
+        'disponibilites' => ['enseignant_id' => ['ref', true, 'enseignants'], 'jour' => ['choix', true, ['0', '1', '2', '3', '4', '5', '6']], 'debut' => ['heure', true], 'fin' => ['heure', true]],
         'annees' => ['libelle' => ['texte', true, 20], 'debut' => ['date', true], 'fin' => ['date', true], 'active' => ['oui', false]],
         'niveaux' => ['cycle' => ['choix', true, ['maternelle', 'primaire', 'moyen', 'secondaire']], 'nom' => ['texte', true, 40], 'ordre' => ['entier', false, 1000]],
         'salles' => ['nom' => ['texte', true, 40], 'capacite' => ['entier', false, 1000]],
@@ -37,6 +38,7 @@ final class Ecole
         switch ($type) {
             case 'texte': return Comptes::texte($v, 1, $arg, 'champ');
             case 'date': return Comptes::date($v);
+            case 'heure': return Temps::heure($v);
             case 'email': return Comptes::email($v);
             case 'tel':
                 if (!preg_match('/^\+?[0-9 .-]{6,20}$/', $v)) throw new Refus('telephone', 422);
@@ -86,7 +88,7 @@ final class Ecole
     public static function lister(int $e, string $liste): array
     {
         if (!isset(self::LISTES[$liste])) throw new Refus('action', 404);
-        $ordre = ['annees' => 'debut DESC', 'niveaux' => 'ordre, nom', 'coefficients' => 'niveau_id, matiere_id', 'affectations' => 'classe_id, matiere_id'][$liste] ?? 'nom';
+        $ordre = ['annees' => 'debut DESC', 'niveaux' => 'ordre, nom', 'coefficients' => 'niveau_id, matiere_id', 'affectations' => 'classe_id, matiere_id', 'disponibilites' => 'enseignant_id, jour, debut'][$liste] ?? 'nom';
         return q("SELECT * FROM `$liste` WHERE ecole_id = ? ORDER BY $ordre", [$e])->fetchAll();
     }
 
@@ -96,6 +98,7 @@ final class Ecole
         $d = self::lire($e, self::LISTES[$liste], $b);
         if ($liste === 'annees' && $d['fin'] <= $d['debut']) throw new Refus('date', 422);
         if ($liste === 'niveaux') $d['ordre'] ??= 0;
+        if ($liste === 'disponibilites' && $d['fin'] <= $d['debut']) throw new Refus('heure', 422);
         $id = self::ecrire($liste, $e, (int)($b['id'] ?? 0), $d);
         if ($liste === 'annees' && $d['active']) q('UPDATE annees SET active = 0 WHERE ecole_id = ? AND id <> ?', [$e, $id]); // une seule année active
         return $id;
@@ -179,7 +182,7 @@ final class Ecole
             $resp = $portee === 'gestion' ? array_map(fn($r) => array_intersect_key($r, array_flip(['nom', 'telephone', 'email', 'lien', 'payeur'])), $resp) : [];
         }
         journal($e, $u['id'], 'dossier_vu', 'eleve:' . $id);
-        return ['eleve' => $x + ['classe_id' => $i['classe_id'] ?? null, 'classe' => $i['nom'] ?? null], 'responsables' => $resp];
+        return ['eleve' => $x + ['classe_id' => $i['classe_id'] ?? null, 'classe' => $i['nom'] ?? null], 'responsables' => $resp, 'absences' => $complet ? Temps::absencesEleve($e, $id) : []];
     }
 
     private static function matricule(int $e): string
@@ -277,13 +280,14 @@ final class Ecole
     /** Export complet : un élève, ou toute l'école (sans mot de passe). */
     public static function exporter(int $e, ?int $eleve = null): array
     {
-        $tables = ['annees', 'niveaux', 'salles', 'matieres', 'enseignants', 'classes', 'coefficients', 'affectations', 'eleves', 'inscriptions', 'responsables', 'eleve_responsable'];
+        $tables = array_values(array_diff(AdaptateurNibras::TABLES, ['utilisateurs', 'roles_utilisateur', 'cartes']));
         if ($eleve !== null) {
             $x = q('SELECT * FROM eleves WHERE id = ? AND ecole_id = ?', [$eleve, $e])->fetch();
             if (!$x) throw new Refus('introuvable', 404);
             return ['eleve' => $x,
                 'inscriptions' => q('SELECT a.libelle AS annee, c.nom AS classe FROM inscriptions i JOIN annees a ON a.id = i.annee_id JOIN classes c ON c.id = i.classe_id WHERE i.eleve_id = ? AND i.ecole_id = ?', [$eleve, $e])->fetchAll(),
-                'responsables' => q('SELECT r.nom, r.telephone, r.email, er.lien, er.recuperation, er.payeur FROM eleve_responsable er JOIN responsables r ON r.id = er.responsable_id WHERE er.eleve_id = ? AND er.ecole_id = ?', [$eleve, $e])->fetchAll()];
+                'responsables' => q('SELECT r.nom, r.telephone, r.email, er.lien, er.recuperation, er.payeur FROM eleve_responsable er JOIN responsables r ON r.id = er.responsable_id WHERE er.eleve_id = ? AND er.ecole_id = ?', [$eleve, $e])->fetchAll(),
+                'absences' => Temps::absencesEleve($e, $eleve)];
         }
         $d = ['comptes' => q('SELECT id, identifiant, nom, email, actif FROM utilisateurs WHERE ecole_id = ?', [$e])->fetchAll()];
         foreach ($tables as $t) $d[$t] = q("SELECT * FROM `$t` WHERE ecole_id = ?", [$e])->fetchAll();

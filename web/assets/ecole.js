@@ -3,6 +3,7 @@
 
 /* Description des listes : [champ, clé de texte, type, argument]. Le serveur refait tous les contrôles. */
 var LISTES = {
+  disponibilites: [['enseignant_id', 'enseignant', 'ref', 'enseignants'], ['jour', 'jour', 'jour'], ['debut', 'heure_debut', 'heure'], ['fin', 'heure_fin', 'heure']],
   annees: [['libelle', 'annee', 'text'], ['debut', 'debut', 'date'], ['fin', 'fin', 'date'], ['active', 'active', 'oui']],
   niveaux: [['nom', 'nom', 'text'], ['cycle', 'cycle', 'choix', ['maternelle', 'primaire', 'moyen', 'secondaire']], ['ordre', 'ordre', 'number']],
   salles: [['nom', 'nom', 'text'], ['capacite', 'capacite', 'number']],
@@ -35,6 +36,8 @@ function bloc(nom, ctx, modifiable) {
   function texte(d, v) {
     if (d[2] === 'ref' || d[2] === 'compte') { var x = (ctx[d[2] === 'compte' ? 'comptes' : d[3]] || []).find(function (l) { return String(l.id) === String(v); }); return x ? h('bdi', null, nomDe(x)) : '—'; }
     if (d[2] === 'choix') return t(v);
+    if (d[2] === 'jour') return t('jour' + v);
+    if (d[2] === 'heure') return ltr(hm(v));
     if (d[2] === 'oui') return Number(v) ? '✓' : '—';
     return v === null || v === '' ? '—' : h('bdi', null, String(v));
   }
@@ -42,6 +45,8 @@ function bloc(nom, ctx, modifiable) {
     var champs = defs.filter(function (d) { return d[2] !== 'compte' || est('direction'); }).map(function (d) {
       var v = ligne ? ligne[d[0]] : (d[0] === 'annee_id' ? ((ctx.annees || []).find(function (a) { return Number(a.active); }) || {}).id : null);
       var requis = ['libelle', 'debut', 'fin', 'cycle', 'niveau_id', 'annee_id', 'matiere_id', 'classe_id', 'coefficient'].indexOf(d[0]) >= 0 || (d[0] === 'nom') || (nom === 'affectations' && d[0] === 'enseignant_id');
+      if (d[2] === 'jour') return choix(d[1], d[0], [0, 1, 2, 3, 4, 5, 6].map(function (j) { return [j, t('jour' + j)]; }), v, true);
+      if (d[2] === 'heure') return champ(d[1], d[0], { type: 'time', required: true, value: hm(v) });
       if (d[2] === 'choix') return choix(d[1], d[0], d[3].map(function (o) { return [o, t(o)]; }), v, requis);
       if (d[2] === 'ref' || d[2] === 'compte') return choix(d[1], d[0], (ctx[d[2] === 'compte' ? 'comptes' : d[3]] || []).map(function (l) { return [l.id, nomDe(l)]; }), v, requis);
       if (d[2] === 'oui') return coche(d[1], d[0], v);
@@ -71,8 +76,9 @@ V.structure = function (arg, z) {
   });
 };
 V.enseignants = function (arg, z) {
-  return Promise.all([liste('enseignants'), api('comptesLies', { role: 'enseignant' })]).then(function (r) {
-    z.append(h('h1', null, t('enseignants')), bloc('enseignants', { enseignants: r[0], comptes: r[1].comptes }, true));
+  return Promise.all([liste('enseignants'), api('comptesLies', { role: 'enseignant' }), liste('disponibilites')]).then(function (r) {
+    var ctx = { enseignants: r[0], comptes: r[1].comptes, disponibilites: r[2] };
+    z.append(h('h1', null, t('enseignants')), bloc('enseignants', ctx, true), bloc('disponibilites', ctx, true));
   });
 };
 
@@ -137,6 +143,7 @@ V.eleve = function (id, z) {
               bouton('retirer', function () { if (confirm(t('confirmer_suppr'))) api('responsableRetirer', { eleve_id: e.id, id: p.id }).then(function () { FLASH = { cle: 'fait' }; rendre(); }).catch(function () {}); })) : null);
         }), r.responsables.length ? null : h('p', { 'class': 'aide' }, t('vide')), zone, bureau() ? h('details', null, h('summary', null, t('ajouter')), formResponsable(e.id, {}, x[1])) : null));
       }
+      var absences = carteAbsences(r.absences); if (absences) z.append(absences);
       if (est('direction') && !ME.demo) {
         z.append(h('details', { 'class': 'carte' }, h('summary', null, t('donnees_dossier')),
           bouton('exporter_dossier', function () { api('exporter', { id: e.id }).then(function (d) { telecharger('nibras-' + e.matricule + '.json', d.donnees); }).catch(function () {}); }),
@@ -168,6 +175,9 @@ V.importer = function (arg, z) {
 };
 
 /* ----- accueil et démonstration ----- */
+function maJournee(z) {
+  return api('seances', {}).then(function (r) { z.append(carte(t('ma_journee'), listeSeances(r))); });
+}
 function tableauDeBord(z) {
   return api('chiffres').then(function (r) {
     z.append(h('div', { 'class': 'grille' }, carte(null, h('p', { 'class': 'aide' }, t('eleves_inscrits')), h('p', { 'class': 'chiffre' }, ltr(r.eleves))), carte(null, h('p', { 'class': 'aide' }, t('enseignants')), h('p', { 'class': 'chiffre' }, ltr(r.enseignants)))),

@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "appli": "nibras",
- "version": "2026.12.26.2",
+ "version": "2026.12.26.3",
  "passages": [
   {
    "id": "connexion",
@@ -241,6 +241,102 @@
    "titre": "تمكين الأولياء من متابعة أبنائهم",
    "texte": "أنشئ حساباً بدور ولي الأمر ثم اربطه بالولي في ملف التلميذ. لا يرى الولي إلا أبناءه.",
    "url": "#/aide/parents",
+   "audience": "responsable"
+  },
+  {
+   "id": "emploi",
+   "langue": "fr",
+   "titre": "Construire l'emploi du temps",
+   "texte": "Dans « Emploi du temps », ouvrez « Ajouter un cours » : classe, matière, enseignant, salle, jour et heures. Un cours est refusé si la classe, l'enseignant ou la salle est déjà pris. Les jours de classe se règlent en bas de la page (direction).",
+   "url": "#/aide/emploi",
+   "audience": "responsable"
+  },
+  {
+   "id": "emploi",
+   "langue": "en",
+   "titre": "Build the timetable",
+   "texte": "In “Timetable”, open “Add a lesson”: class, subject, teacher, room, day and times. A lesson is refused if the class, teacher or room is already taken. School days are set at the bottom of the page (management).",
+   "url": "#/aide/emploi",
+   "audience": "responsable"
+  },
+  {
+   "id": "emploi",
+   "langue": "ar",
+   "titre": "إعداد استعمال الزمن",
+   "texte": "في «استعمال الزمن» افتح «إضافة حصة»: القسم والمادة والأستاذ والقاعة واليوم والتوقيت. تُرفض الحصة إذا كان القسم أو الأستاذ أو القاعة مشغولاً. تُضبط أيام الدراسة أسفل الصفحة (الإدارة).",
+   "url": "#/aide/emploi",
+   "audience": "responsable"
+  },
+  {
+   "id": "appel",
+   "langue": "fr",
+   "titre": "Faire l'appel",
+   "texte": "Ouvrez « Appel » et touchez la séance. Tout le monde est présent par défaut : touchez « Absent », « Retard » ou « Sorti plus tôt » puis enregistrez. Avec les cartes QR, chaque carte lue marque l'élève présent. L'enseignant peut corriger le jour même.",
+   "url": "#/aide/appel",
+   "audience": "utilisateur"
+  },
+  {
+   "id": "appel",
+   "langue": "en",
+   "titre": "Take the roll call",
+   "texte": "Open “Roll call” and tap the session. Everyone is present by default: tap “Absent”, “Late” or “Left early”, then save. With QR cards, each card read marks the student present. Teachers can correct it the same day.",
+   "url": "#/aide/appel",
+   "audience": "utilisateur"
+  },
+  {
+   "id": "appel",
+   "langue": "ar",
+   "titre": "القيام بالمناداة",
+   "texte": "افتح «المناداة» والمس الحصة. الجميع حاضرون افتراضياً: المس «غائب» أو «متأخر» أو «غادر مبكراً» ثم احفظ. مع بطاقات QR تجعل كل بطاقة مقروءة صاحبها حاضراً. يمكن للأستاذ التصحيح في اليوم نفسه.",
+   "url": "#/aide/appel",
+   "audience": "utilisateur"
+  },
+  {
+   "id": "absences",
+   "langue": "fr",
+   "titre": "Suivre et justifier les absences",
+   "texte": "La page « Absences » liste les absences et retards d'une période. Saisissez un motif puis « Justifier ». Les boutons WhatsApp et e-mail préparent un message que vous envoyez vous-même.",
+   "url": "#/aide/absences",
+   "audience": "responsable"
+  },
+  {
+   "id": "absences",
+   "langue": "en",
+   "titre": "Follow and excuse absences",
+   "texte": "The “Absences” page lists absences and lateness over a period. Type a reason then “Excuse”. The WhatsApp and e-mail buttons prepare a message that you send yourself.",
+   "url": "#/aide/absences",
+   "audience": "responsable"
+  },
+  {
+   "id": "absences",
+   "langue": "ar",
+   "titre": "متابعة الغيابات وتبريرها",
+   "texte": "تعرض صفحة «الغيابات» الغيابات والتأخرات خلال فترة. اكتب السبب ثم «تبرير». يحضر زرا واتساب والبريد رسالة ترسلها بنفسك.",
+   "url": "#/aide/absences",
+   "audience": "responsable"
+  },
+  {
+   "id": "cartes",
+   "langue": "fr",
+   "titre": "Imprimer les cartes d'appel",
+   "texte": "Dans « Appel », ouvrez « Cartes QR », choisissez la classe et imprimez. La carte ne contient aucune donnée personnelle. Une carte perdue se remplace : l'ancienne ne fonctionne plus.",
+   "url": "#/aide/cartes",
+   "audience": "responsable"
+  },
+  {
+   "id": "cartes",
+   "langue": "en",
+   "titre": "Print roll call cards",
+   "texte": "In “Roll call”, open “QR cards”, choose the class and print. The card holds no personal data. A lost card can be replaced: the old one stops working.",
+   "url": "#/aide/cartes",
+   "audience": "responsable"
+  },
+  {
+   "id": "cartes",
+   "langue": "ar",
+   "titre": "طباعة بطاقات المناداة",
+   "texte": "في «المناداة» افتح «بطاقات QR» واختر القسم واطبع. لا تحمل البطاقة أي معطيات شخصية. البطاقة الضائعة تُستبدل ولا تعود القديمة صالحة.",
+   "url": "#/aide/cartes",
    "audience": "responsable"
   }
  ]
