@@ -35,16 +35,18 @@ const MDP = 'mot-de-passe-d-essai';
   await dir.api('echeancierGenerer', { frais_id: tarif, cible: 'classe', id: classe, premiere: '2026-09-05' });
   const recu = (await dir.api('encaisser', { eleve_id: eleve, montant: '500', mode: 'especes', date: aujourdhui })).id;
 
-  const demo = ['', 'eleves', 'aide'];
+  await dir.api('annoncePublier', { cible: 'ecole', cible_id: 0, titre: 'Annonce fictive', texte: 'Texte de démonstration' });
+
+  const demo = ['', 'eleves', 'aide', 'annonces'];
   const profils = {
-    demoBureau: [['DEMO', 'demo', 'demo'], [...demo, 'structure', 'enseignants', 'emploi', 'appel', 'appel/cartes', 'absences', 'notes', 'bulletins', 'frais', 'journal', 'eleve/nouveau', 'importer']],
-    demoProf: [['DEMO', 'demo-prof', 'demo'], [...demo, 'structure', 'emploi', 'appel', 'notes']],
+    demoBureau: [['DEMO', 'demo', 'demo'], [...demo, 'structure', 'enseignants', 'emploi', 'appel', 'appel/cartes', 'absences', 'notes', 'bulletins', 'frais', 'statistiques', 'journal', 'eleve/nouveau', 'importer']],
+    demoProf: [['DEMO', 'demo-prof', 'demo'], [...demo, 'structure', 'emploi', 'appel', 'notes', 'statistiques']],
     demoParent: [['DEMO', 'demo-parent', 'demo'], [...demo, 'emploi', 'bulletins', 'frais']],
-    demoComptable: [['DEMO', 'demo-comptable', 'demo'], [...demo, 'frais']],
+    demoComptable: [['DEMO', 'demo-comptable', 'demo'], [...demo, 'frais', 'statistiques']],
     visiteur: [null, ['', 'oublie', 'aide', 'nouveautes', 'confidentialite', 'motdepasse/inconnu']],
     editeur: [['ADMIN', ADMIN.identifiant, ADMIN.mdp], ['', 'ecoles', 'sauvegardes', 'compte', 'aide']],
-    direction: [[e.code, 'direction', MDP], ['', 'eleves', `eleve/${eleve}`, 'eleve/nouveau', 'importer', 'structure', 'enseignants', 'emploi', 'appel', feuille, 'appel/cartes', 'absences', 'notes', `notes/e_${eval_}`, `notes/a_${classe}_${periode}_0`, 'bulletins', `bulletins/${eleve}_${periode}`, 'frais', `frais/${eleve}`, `recu/${recu}`, 'comptes', 'reglages', 'sauvegardes', 'journal', 'compte', 'aide', 'nouveautes']],
-    enseignant: [[e.code, 'prof', MDP], ['', 'eleves', 'structure', 'compte', 'aide']],
+    direction: [[e.code, 'direction', MDP], ['', 'eleves', `eleve/${eleve}`, 'eleve/nouveau', 'importer', 'structure', 'enseignants', 'emploi', 'appel', feuille, 'appel/cartes', 'absences', 'notes', `notes/e_${eval_}`, `notes/a_${classe}_${periode}_0`, 'bulletins', `bulletins/${eleve}_${periode}`, 'frais', `frais/${eleve}`, `recu/${recu}`, 'annonces', 'statistiques', 'comptes', 'reglages', 'sauvegardes', 'journal', 'compte', 'aide', 'nouveautes']],
+    enseignant: [[e.code, 'prof', MDP], ['', 'eleves', 'structure', 'annonces', 'statistiques', 'compte', 'aide']],
   };
   const navigateur = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
   let ecrans = 0;
@@ -83,6 +85,8 @@ const MDP = 'mot-de-passe-d-essai';
           if (process.env.CAPTURES && langue === 'ar' && theme === 'dark' && largeur === 390 && route === `eleve/${eleve}` && profil === 'direction') await page.screenshot({ path: process.env.CAPTURES + '/dossier-ar.png', fullPage: true });
           if (process.env.CAPTURES && langue === 'fr' && theme === 'light' && largeur === 1280 && route === 'eleves' && profil === 'demoBureau') await page.screenshot({ path: process.env.CAPTURES + '/eleves.png' });
           if (process.env.CAPTURES && langue === 'fr' && theme === 'light' && largeur === 390 && route === `frais/${eleve}` && profil === 'direction') await page.screenshot({ path: process.env.CAPTURES + '/frais.png', fullPage: true });
+          if (process.env.CAPTURES && langue === 'ar' && theme === 'light' && largeur === 390 && route === '' && profil === 'demoParent') await page.screenshot({ path: process.env.CAPTURES + '/parent-ar.png', fullPage: true });
+          if (process.env.CAPTURES && langue === 'fr' && theme === 'light' && largeur === 1280 && route === 'statistiques' && profil === 'demoBureau') await page.screenshot({ path: process.env.CAPTURES + '/statistiques.png', fullPage: true });
           if (process.env.CAPTURES && langue === 'ar' && theme === 'light' && largeur === 1280 && route === `bulletins/${eleve}_${periode}` && profil === 'direction') await page.screenshot({ path: process.env.CAPTURES + '/bulletin-ar.png' });
           if (process.env.CAPTURES && langue === 'fr' && theme === 'light' && largeur === 390 && route === `notes/e_${eval_}` && profil === 'direction') await page.screenshot({ path: process.env.CAPTURES + '/saisie.png' });
           if (process.env.CAPTURES && langue === 'fr' && theme === 'light' && largeur === 390 && route === feuille && profil === 'direction') await page.screenshot({ path: process.env.CAPTURES + '/appel.png' });

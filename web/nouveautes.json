@@ -1,6 +1,25 @@
 {
  "versions": [
   {
+   "version": "2026.12.26.6",
+   "date": "2026-12-26",
+   "fr": [
+    "Annonces à toute l'école, à un niveau ou à une classe, avec accusé de lecture.",
+    "Espace parents : suivi de chaque enfant et motif d'absence à envoyer à l'école.",
+    "Statistiques : effectifs, présences, moyennes et encaissements."
+   ],
+   "en": [
+    "Notices to the whole school, a level or a class, with read receipts.",
+    "Parent area: follow each child and send the school a reason for an absence.",
+    "Statistics: numbers, attendance, averages and payments."
+   ],
+   "ar": [
+    "إعلانات لكل المدرسة أو لمستوى أو لقسم، مع تأكيد القراءة.",
+    "فضاء الأولياء: متابعة كل طفل وإرسال سبب الغياب إلى المدرسة.",
+    "إحصائيات: الأعداد والحضور والمعدلات والمداخيل."
+   ]
+  },
+  {
    "version": "2026.12.26.5",
    "date": "2026-12-26",
    "fr": [

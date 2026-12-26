@@ -239,7 +239,7 @@ final class Temps
         }
     }
 
-    const ABSENCE = "SELECT p.seance_id, p.eleve_id, p.etat, p.minutes, p.motif, p.justifie_le IS NOT NULL AS justifie, z.jour_date AS date, z.cle, z.libelle, z.debut, c.nom AS classe, x.nom, x.prenom, x.nom_ar, x.prenom_ar
+    const ABSENCE = "SELECT p.seance_id, p.eleve_id, p.etat, p.minutes, p.motif, p.motif_parent, p.justifie_le IS NOT NULL AS justifie, z.jour_date AS date, z.cle, z.libelle, z.debut, c.nom AS classe, x.nom, x.prenom, x.nom_ar, x.prenom_ar
         FROM presences p JOIN seances z ON z.id = p.seance_id JOIN classes c ON c.id = z.classe_id JOIN eleves x ON x.id = p.eleve_id WHERE p.etat <> 'present' AND p.ecole_id = ?";
 
     /** Absences, retards et sorties d'une période, avec le responsable à prévenir (bureau). */
@@ -269,6 +269,19 @@ final class Temps
         if (!q("SELECT 1 FROM presences WHERE seance_id = ? AND eleve_id = ? AND ecole_id = ? AND etat <> 'present'", $k)->fetch()) throw new Refus('introuvable', 404);
         q('UPDATE presences SET motif = ?, justifie_le = ? WHERE seance_id = ? AND eleve_id = ? AND ecole_id = ?', [$motif === '' ? null : $motif, $motif === '' ? null : date('Y-m-d H:i:s'), ...$k]);
         journal($e, $u['id'], 'justification', 'eleve:' . $k[1]);
+    }
+
+    /** Le parent propose un motif ; seul le bureau justifie. */
+    public static function proposerMotif(array $u, array $b): void
+    {
+        $e = $u['ecole_id'];
+        $motif = trim((string)($b['motif'] ?? ''));
+        if ($motif === '' || mb_strlen($motif) > 200) throw new Refus('champ_requis', 422);
+        $n = q("UPDATE presences SET motif_parent = ? WHERE seance_id = ? AND eleve_id = ? AND ecole_id = ? AND etat <> 'present' AND justifie_le IS NULL
+                AND eleve_id IN (SELECT er.eleve_id FROM eleve_responsable er JOIN responsables r ON r.id = er.responsable_id WHERE r.utilisateur_id = ?)",
+            [$motif, (int)($b['seance_id'] ?? 0), (int)($b['eleve_id'] ?? 0), $e, $u['id']]);
+        if (!in_array('parent', $u['roles'], true) || !$n->rowCount()) throw new Refus('introuvable', 404);
+        journal($e, $u['id'], 'motif_propose', 'eleve:' . (int)$b['eleve_id']);
     }
 
     private static function jeton(): string { return bin2hex(random_bytes(12)); }

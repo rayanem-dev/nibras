@@ -1,6 +1,6 @@
 'use strict';
 /* Nibras : interface. Le texte des données est toujours posé par textContent (jamais innerHTML). */
-var VERSION = '2026.12.26.5';
+var VERSION = '2026.12.26.6';
 var L = 'fr', ME = null, CSRF = '', FLASH = null, RENDU = 0;
 var $ = function (s) { return document.querySelector(s); };
 function t(k) { var x = TEXTES[k]; return x ? x[{ fr: 0, en: 1, ar: 2 }[L]] : k; }
@@ -103,9 +103,9 @@ V.confidentialite = function () { return h('div', null, h('h1', null, t('confide
 
 /* ----- vues connectées ----- */
 V.accueil = function (arg, z) {
-  z.append(h('h1', null, t('bienvenue') + ' ', h('bdi', null, ME.nom)), carte(ME.ecole, h('p', null, ME.roles.map(t).join(' · ') || t('editeur')), h('p', { 'class': 'aide' }, t('a_venir'))));
+  z.append(h('h1', null, t('bienvenue') + ' ', h('bdi', null, ME.nom)), carte(ME.ecole, h('p', null, ME.roles.map(t).join(' · ') || t('editeur'))));
   if (ME.editeur) return Promise.resolve();
-  return bureau() ? tableauDeBord(z) : est('enseignant') ? maJournee(z) : Promise.resolve();
+  return bureau() ? tableauDeBord(z) : est('enseignant') ? maJournee(z) : est('parent') ? accueilParent(z) : Promise.resolve();
 };
 function cases(choisis) {
   return h('fieldset', null, h('legend', null, t('roles')), ['direction', 'secretariat', 'enseignant', 'comptable', 'parent'].map(function (r) {
@@ -191,6 +191,8 @@ function menu() {
   else if (est('parent')) m.push('emploi');
   if (!bureau() && est('parent')) m.push('bulletins');
   if (bureau() || est('comptable') || est('parent')) m.push('frais');
+  m.push('annonces');
+  if (bureau() || est('comptable') || est('enseignant')) m.push('statistiques');
   if (est('direction')) m = m.concat(ME.demo ? ['journal'] : ['comptes', 'reglages', 'sauvegardes', 'journal']);
   return m.concat(ME.demo ? ['aide'] : ['compte', 'aide']);
 }

@@ -322,6 +322,24 @@ final class Notes
         return $r;
     }
 
+    /** Moyenne par classe et par matière d'une période, sans aucun nom d'élève. */
+    public static function moyennes(int $e, int $periode): array
+    {
+        $annee = (int)q('SELECT annee_id FROM periodes WHERE id = ? AND ecole_id = ?', [$periode, $e])->fetchColumn();
+        $l = [];
+        foreach (q('SELECT id FROM classes WHERE ecole_id = ? AND annee_id = ? ORDER BY nom', [$e, $annee])->fetchAll(PDO::FETCH_COLUMN) as $id) {
+            $c = self::classe($e, (int)$id);
+            $res = self::resultats($e, $c, self::periode($e, $periode, $annee));
+            $moy = fn(array $v) => $v ? round(array_sum($v) / count($v), 2) : null;
+            $matieres = [];
+            foreach ($res as $r) foreach ($r['matieres'] as $m) if ($m['moyenne'] !== null) $matieres[$m['nom']][] = $m['moyenne'];
+            if (!$matieres) continue;
+            $l[] = ['classe_id' => (int)$c['id'], 'classe' => $c['nom'], 'bareme' => reset($res)['bareme'], 'generale' => $moy(array_filter(array_column($res, 'generale'), fn($x) => $x !== null)),
+                'matieres' => array_map(fn($n, $v) => ['nom' => $n, 'moyenne' => $moy($v)], array_keys($matieres), array_values($matieres))];
+        }
+        return $l;
+    }
+
     /** Direction : saisie (ouverte aux enseignants), validé (fermé), publié (visible des parents, bulletins figés). */
     public static function changerEtat(array $u, array $b): void
     {

@@ -5,7 +5,7 @@ declare(strict_types=1);
 final class AdaptateurNibras implements SauvegardesHote
 {
     /** Tables d'une école, dans l'ordre d'insertion (les parents d'abord). Toute nouvelle table métier s'ajoute ici : un test le vérifie. */
-    const TABLES = ['utilisateurs', 'roles_utilisateur', 'annees', 'niveaux', 'salles', 'matieres', 'enseignants', 'classes', 'coefficients', 'affectations', 'eleves', 'inscriptions', 'responsables', 'eleve_responsable', 'reglages', 'disponibilites', 'creneaux', 'seances', 'presences', 'cartes', 'reglages_notes', 'periodes', 'types_eval', 'evaluations', 'notes', 'appreciations', 'etats_notes', 'bulletins', 'reglages_frais', 'frais', 'echeances', 'reglements', 'imputations'];
+    const TABLES = ['utilisateurs', 'roles_utilisateur', 'annees', 'niveaux', 'salles', 'matieres', 'enseignants', 'classes', 'coefficients', 'affectations', 'eleves', 'inscriptions', 'responsables', 'eleve_responsable', 'reglages', 'disponibilites', 'creneaux', 'seances', 'presences', 'cartes', 'reglages_notes', 'periodes', 'types_eval', 'evaluations', 'notes', 'appreciations', 'etats_notes', 'bulletins', 'reglages_frais', 'frais', 'echeances', 'reglements', 'imputations', 'annonces', 'lectures'];
     /** Tables jamais sauvegardées : annuaire, licences, jetons, limites et journal des accès (non modifiable, même par une restauration). */
     const EXCLUES = ['ecoles', 'ms_sites', 'liens', 'tentatives', 'journal_acces', 'migrations', 'ms_config', 'compteurs'];
 

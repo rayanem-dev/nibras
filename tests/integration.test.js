@@ -294,6 +294,39 @@ test('socle', async t => {
     assert.ok((await dirA.api('eleveSupprimer', { id: un, confirme: m })).ok);
     const r = (await dirA.api('recu', { id: premier })).recu; assert.strictEqual(r.donnees.eleve.nom, '—'); assert.strictEqual(r.donnees.eleve.matricule, m);
   });
+  await t.test('lot 6 : parcours parent, annonces, motif proposé et statistiques', async () => {
+    const par = client(s.base); await par.connecter(A.code, 'parent1', MDP);
+    let sv = await par.api('suivi'); assert.strictEqual(sv.enfants.length, 1); const enfant = sv.enfants[0].id;
+    const classe = (await dirA.api('dossier', { id: enfant })).eleve.classe_id;
+    const autre = (await dirA.api('fraisContexte')).classes.find(c => c.id !== classe).id;
+    const pub = d => dirA.api('annoncePublier', { titre: 'Annonce', texte: 'Texte fictif', ...d });
+    assert.ok((await pub({ cible: 'ecole', cible_id: 0 })).ok); assert.ok((await pub({ cible: 'classe', cible_id: classe })).ok); assert.ok((await pub({ cible: 'classe', cible_id: autre })).ok);
+    assert.strictEqual((await dirB.api('annoncePublier', { cible: 'classe', cible_id: classe, titre: 'Xx', texte: 'x' })).code, 403);
+    assert.strictEqual((await par.api('annoncePublier', { cible: 'ecole', cible_id: 0, titre: 'Xx', texte: 'x' })).code, 403);
+    assert.strictEqual((await prof.api('annoncePublier', { cible: 'ecole', cible_id: 0, titre: 'Xx', texte: 'x' })).code, 403, 'un enseignant n’écrit qu’à ses classes');
+    assert.strictEqual((await par.api('suivi')).non_lues, 2);
+    const vues = (await par.api('annonces')).annonces; assert.strictEqual(vues.length, 2); assert.ok(vues.every(a => a.lectures === undefined));
+    assert.strictEqual((await par.api('suivi')).non_lues, 0);
+    const chez = (await dirA.api('annonces')).annonces; assert.strictEqual(chez.find(a => a.cible === 'classe' && a.cible_id === classe).lectures.lus, 1);
+    assert.strictEqual((await dirB.api('annonces')).annonces.length, 0);
+    assert.strictEqual((await dirB.api('annonceRetirer', { id: chez[0].id })).code, 404);
+    assert.strictEqual((await par.api('annonceRetirer', { id: chez[0].id })).code, 403);
+    // motif proposé par le parent, justifié par le bureau
+    const jour = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Algiers' }).format(new Date());
+    const s1 = (await dirA.api('seances')).seances.find(x => x.classe_id === classe);
+    const ref = { classe_id: classe, date: jour, cle: s1.cle };
+    assert.ok((await dirA.api('appelEnregistrer', { ...ref, presences: [{ id: enfant, etat: 'absent' }] })).ok);
+    const abs = (await par.api('dossier', { id: enfant })).absences.find(a => a.date === jour && a.cle === s1.cle);
+    assert.ok((await par.api('motifProposer', { seance_id: abs.seance_id, eleve_id: enfant, motif: 'Motif fictif' })).ok);
+    assert.strictEqual((await dirA.api('motifProposer', { seance_id: abs.seance_id, eleve_id: enfant, motif: 'x' })).code, 404);
+    const autreEnfant = (await dirA.api('eleves')).eleves.find(e => e.id !== enfant).id;
+    assert.strictEqual((await par.api('motifProposer', { seance_id: abs.seance_id, eleve_id: autreEnfant, motif: 'x' })).code, 404);
+    const vu = (await dirA.api('absences', {})).absences.find(a => a.eleve_id === enfant && a.motif_parent); assert.strictEqual(Number(vu.justifie), 0);
+    // statistiques : agrégats selon le rôle
+    const st = await dirA.api('statistiques'); assert.ok(st.classes.length && st.encaissements.length && Array.isArray(st.moyennes)); assert.doesNotMatch(JSON.stringify(st), /Essai|matricule/);
+    const sp = await prof.api('statistiques'); assert.ok(sp.classes && !sp.encaissements && sp.classes.length < st.classes.length + 1);
+    assert.strictEqual((await par.api('statistiques')).code, 403);
+  });
   await t.test('démonstration : cinq rôles, actions bloquées, invisible ailleurs', async () => {
     const c = client(s.base); const r = await c.connecter('DEMO', 'demo', 'demo'); assert.strictEqual(r.utilisateur.demo, true);
     assert.strictEqual((await c.api('eleves')).eleves.length, 6);
@@ -306,6 +339,12 @@ test('socle', async t => {
     await c.api('demoRole', { role: 'parent' });
     const bul = (await c.api('bulletins')).bulletins; assert.ok(bul.length);
     assert.ok((await c.api('bulletin', { eleve_id: bul[0].eleve_id, periode_id: bul[0].periode_id })).bulletin.generale > 0);
+    await c.api('demoRole', { role: 'parent' });
+    assert.strictEqual((await c.api('suivi')).enfants.length, 2); assert.strictEqual((await c.api('annonces')).annonces.length, 2);
+    await c.api('demoRole', { role: 'comptable' });
+    assert.ok((await c.api('statistiques')).encaissements.length);
+    await c.api('demoRole', { role: 'direction' });
+    const stats = await c.api('statistiques'); assert.ok(stats.moyennes.find(m => m.classe === '1AM A').generale > 0);
     await c.api('demoRole', { role: 'comptable' });
     assert.ok((await c.api('impayes')).impayes.length);
     for (const a of ['grille', 'seances']) assert.strictEqual((await c.api(a)).code, 403, a);

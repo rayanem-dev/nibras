@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "appli": "nibras",
- "version": "2026.12.26.5",
+ "version": "2026.12.26.6",
  "passages": [
   {
    "id": "connexion",
@@ -434,6 +434,54 @@
    "texte": "افتح حساب التلميذ ثم «تسجيل دفعة»: يُوزع المبلغ على أقدم قسط أولاً ويصدر وصل مرقم. لا يُعدل الوصل: ألغه مع ذكر السبب.",
    "url": "#/aide/recus",
    "audience": "responsable"
+  },
+  {
+   "id": "annonces",
+   "langue": "fr",
+   "titre": "Lire et publier les annonces",
+   "texte": "La page « Annonces » montre celles qui vous concernent. La direction et le secrétariat écrivent à toute l'école, un niveau ou une classe ; un enseignant à ses classes. N'y mettez ni note ni information de santé.",
+   "url": "#/aide/annonces",
+   "audience": "utilisateur"
+  },
+  {
+   "id": "annonces",
+   "langue": "en",
+   "titre": "Read and publish notices",
+   "texte": "The “Notices” page shows the ones that concern you. Management and the office write to the school, a level or a class; a teacher to their classes. No grades or health information.",
+   "url": "#/aide/annonces",
+   "audience": "utilisateur"
+  },
+  {
+   "id": "annonces",
+   "langue": "ar",
+   "titre": "قراءة الإعلانات ونشرها",
+   "texte": "تعرض صفحة «الإعلانات» ما يخصك. تكتب الإدارة والأمانة لكل المدرسة أو لمستوى أو قسم، والأستاذ لأقسامه. دون نقاط أو معلومات صحية.",
+   "url": "#/aide/annonces",
+   "audience": "utilisateur"
+  },
+  {
+   "id": "suivi",
+   "langue": "fr",
+   "titre": "Suivre son enfant",
+   "texte": "L'accueil des parents résume pour chaque enfant les absences, ce qui est à payer et les bulletins. Depuis « Dossier », envoyez à l'école le motif d'une absence.",
+   "url": "#/aide/suivi",
+   "audience": "utilisateur"
+  },
+  {
+   "id": "suivi",
+   "langue": "en",
+   "titre": "Follow your child",
+   "texte": "The parent home page sums up absences, amounts due and report cards for each child. From “Record”, send the school the reason for an absence.",
+   "url": "#/aide/suivi",
+   "audience": "utilisateur"
+  },
+  {
+   "id": "suivi",
+   "langue": "ar",
+   "titre": "متابعة طفلك",
+   "texte": "تلخص الصفحة الرئيسية للأولياء غيابات كل طفل والمستحقات والكشوف. من «الملف» أرسل إلى المدرسة سبب الغياب.",
+   "url": "#/aide/suivi",
+   "audience": "utilisateur"
   }
  ]
 }

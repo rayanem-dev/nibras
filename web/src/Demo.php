@@ -117,5 +117,7 @@ final class Demo
         $tarif = Frais::enregistrerFrais($dir, ['libelle' => 'Frais de démonstration', 'categorie' => 'scolarite', 'montant' => '1000', 'echeances' => 3, 'intervalle' => 3]);
         Frais::generer($dir, ['frais_id' => $tarif, 'cible' => 'classe', 'id' => $cl[1], 'premiere' => "$debut-09-05"]);
         Frais::encaisser($dir, ['eleve_id' => $inscrits[0], 'montant' => '500', 'mode' => 'especes', 'date' => date('Y-m-d')]);
+        Annonces::publier($dir, ['cible' => 'ecole', 'cible_id' => 0, 'titre' => 'Réunion des parents (démonstration)', 'texte' => 'Ceci est une annonce fictive : réunion jeudi à 16 h en salle 1.']);
+        Annonces::publier($dir, ['cible' => 'classe', 'cible_id' => $cl[1], 'titre' => 'Sortie de la 1AM A (démonstration)', 'texte' => 'Annonce fictive réservée à une classe.']);
     }
 }

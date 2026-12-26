@@ -22,6 +22,8 @@ final class Api
         'bulletins' => ['membre', false], 'bulletin' => ['membre', false],
         'fraisContexte' => ['membre', false], 'fraisEnregistrer' => ['membre', true], 'fraisSupprimer' => ['membre', true], 'fraisRegler' => ['direction', true], 'echeancierGenerer' => ['membre', true],
         'compteEleve' => ['membre', false], 'remise' => ['direction', true], 'echeanceSupprimer' => ['membre', true], 'encaisser' => ['membre', true], 'recu' => ['membre', false], 'recuAnnuler' => ['membre', true], 'impayes' => ['membre', false],
+        'annonces' => ['membre', false], 'annoncePublier' => ['membre', true], 'annonceRetirer' => ['membre', true],
+        'suivi' => ['membre', false], 'statistiques' => ['membre', false], 'motifProposer' => ['membre', true],
         'absences' => ['bureau', false], 'justifier' => ['bureau', true], 'cartes' => ['bureau', true], 'carteRenouveler' => ['bureau', true],
         'ecoles' => ['editeur', false], 'ecoleCreer' => ['editeur', true], 'ecoleLicence' => ['editeur', true], 'ecoleLien' => ['editeur', true],
     ];
@@ -515,6 +517,29 @@ final class Api
     private static function recu(array $b, array $u): array { self::ecole($u); return Frais::recu($u, (int)($b['id'] ?? 0)); }
     private static function recuAnnuler(array $b, array $u): array { self::ecole($u); Frais::annulerRecu($u, $b); return []; }
     private static function impayes(array $b, array $u): array { self::ecole($u); return Frais::impayes($u); }
+
+    // ----- annonces, suivi des parents, statistiques -----
+    private static function annonces(array $b, array $u): array { self::ecole($u); return Annonces::lister($u); }
+
+    private static function annoncePublier(array $b, array $u): array
+    {
+        $e = self::ecole($u);
+        $id = Annonces::publier($u, $b);
+        journal($e, $u['id'], 'annonce', 'annonce:' . $id);
+        return ['id' => $id];
+    }
+
+    private static function annonceRetirer(array $b, array $u): array
+    {
+        $e = self::ecole($u);
+        Annonces::retirer($u, (int)($b['id'] ?? 0));
+        journal($e, $u['id'], 'annonce_retiree', 'annonce:' . (int)$b['id']);
+        return [];
+    }
+
+    private static function suivi(array $b, array $u): array { self::ecole($u); return Suivi::enfants($u); }
+    private static function statistiques(array $b, array $u): array { self::ecole($u); return Suivi::statistiques($u, (int)($b['periode_id'] ?? 0)); }
+    private static function motifProposer(array $b, array $u): array { self::ecole($u); Temps::proposerMotif($u, $b); return []; }
 
     // ----- éditeur : clients et licences, aucune donnée d'élève -----
     private static function ecoles(): array

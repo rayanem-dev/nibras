@@ -217,14 +217,21 @@ V.absences = function (arg, z) {
     r.absences.forEach(function (a) {
       z.append(carte(null, h('p', null, h('strong', null, h('a', { href: '#/eleve/' + a.eleve_id }, h('bdi', null, nomEleve(a)))), ' · ', h('bdi', null, a.classe)),
         h('p', null, ltr(a.date), ' · ', h('bdi', null, libelleSeance(a)), ' · ', h('strong', null, etatTexte(a)), ' · ', t(Number(a.justifie) ? 'justifie' : 'non_justifie')),
+        a.motif_parent && !Number(a.justifie) ? h('p', { 'class': 'demo' }, t('motif_envoye') + ' : ', h('bdi', null, a.motif_parent)) : null,
         formulaire('ligne', function (d) { return api('justifier', { seance_id: a.seance_id, eleve_id: a.eleve_id, motif: d.motif }).then(function () { FLASH = { cle: 'fait' }; return rendre(); }); },
-          h('input', { name: 'motif', maxlength: 200, value: a.motif || '', 'aria-label': t('motif'), placeholder: t('motif') }), valider('justifier')),
+          h('input', { name: 'motif', maxlength: 200, value: a.motif || a.motif_parent || '', 'aria-label': t('motif'), placeholder: t('motif') }), valider('justifier')),
         prevenir(a)));
     });
   });
 };
 function carteAbsences(l) {
-  return l.length ? carte(t('absences'), table([t('date'), t('classe'), t('etat'), t('justification')], l.map(function (a) {
-    return [ltr(a.date), h('bdi', null, libelleSeance(a)), etatTexte(a), Number(a.justifie) ? t('justifie') : t('non_justifie')];
-  }))) : null;
+  if (!l.length) return null;
+  return carte(t('absences'), table([t('date'), t('classe'), t('etat'), t('justification')], l.map(function (a) {
+    var suite = Number(a.justifie) ? t('justifie') : a.motif_parent ? h('span', null, t('motif_envoye') + ' : ', h('bdi', null, a.motif_parent)) : t('non_justifie');
+    // Le parent propose un motif ; l'école décide.
+    if (!Number(a.justifie) && est('parent') && !bureau()) suite = h('div', null, suite, formulaire('ligne', function (d) {
+      return api('motifProposer', { seance_id: a.seance_id, eleve_id: a.eleve_id, motif: d.motif }).then(function () { FLASH = { cle: 'fait' }; return rendre(); });
+    }, h('input', { name: 'motif', maxlength: 200, required: true, 'aria-label': t('motif_propose'), placeholder: t('motif_propose') }), valider('envoyer')));
+    return [ltr(a.date), h('bdi', null, libelleSeance(a)), etatTexte(a), suite];
+  })));
 }

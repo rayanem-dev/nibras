@@ -64,5 +64,8 @@ body{background:#fff;color:#000}.semaine{grid-template-columns:repeat(5,1fr);fon
 .saisie-note{display:grid;grid-template-columns:1fr 5.5em minmax(0,9em);gap:6px;align-items:center;border-top:1px solid var(--line);padding:6px 0}
 .saisie-note input,.saisie-note select{min-width:0;width:100%}
 .bulletin table{width:100%}.generale{font-size:18px;font-weight:700}
+.texte-annonce{white-space:pre-wrap;overflow-wrap:anywhere}
+.pastille{background:var(--accent);color:var(--on);border-radius:999px;padding:1px 8px;font-size:12px}
+.barre{display:block;height:6px;border-radius:3px;background:var(--soft);min-width:60px}.barre i{display:block;height:100%;border-radius:3px;background:var(--accent)}
 #bandeau{background:var(--warnbg);color:var(--warn);max-width:1000px;margin:12px auto 0}
 .casse{overflow-wrap:anywhere}

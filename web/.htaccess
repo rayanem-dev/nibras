@@ -11,7 +11,7 @@ RewriteRule ^jawla-admin/v1/telechargement/[a-f0-9]{32}$ jawla-admin.php [L]
 RewriteRule ^(src|data)(/|$) - [F,L]
 
 <IfModule mod_headers.c>
-  <FilesMatch "^(index\.html|sw\.js|version\.json|manifest\.json|nouveautes\.json|naim-kb\.json|app\.js|ecole\.js|temps\.js|notes\.js|frais\.js|agenda\.js|qr\.js|i18n\.js|app\.css)$">
+  <FilesMatch "^(index\.html|sw\.js|version\.json|manifest\.json|nouveautes\.json|naim-kb\.json|app\.js|ecole\.js|temps\.js|notes\.js|frais\.js|annonces\.js|agenda\.js|qr\.js|i18n\.js|app\.css)$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
   <FilesMatch "^(version\.json|icon-512\.png)$">
