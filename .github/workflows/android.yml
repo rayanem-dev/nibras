@@ -43,11 +43,17 @@ jobs:
           yes | bubblewrap update --skipVersionUpgrade
           sed -i 's/minifyEnabled true/minifyEnabled false/' app/build.gradle
           sed -i 's/jcenter()/mavenCentral()/' build.gradle
+          # Les icônes ont été lues en local : l'application, elle, ne doit connaître que la vraie adresse.
+          sed -i 's|http://127.0.0.1:8000|https://nibras.jawladev.com|g' app/build.gradle twa-manifest.json
+          sha1sum twa-manifest.json | cut -d' ' -f1 | tr -d '\n' > manifest-checksum.txt
           grep -q 'minSdkVersion 24' app/build.gradle || { echo "minSdk 24 absent"; grep -n minSdk app/build.gradle; exit 1; }
           # Maven Central répond parfois « 429 » : on relance.
           for i in 1 2 3 4; do bubblewrap build --skipPwaValidation < /dev/null && break || { [ "$i" = 4 ] && exit 1; sleep 30; }; done
           grep -q ManageDataLauncherActivity app/src/main/AndroidManifest.xml || { echo "ManageDataLauncherActivity absente du manifeste"; exit 1; }
           "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify --print-certs app-release-signed.apk
+          mkdir verif && unzip -qo app-release-signed.apk -d verif
+          if grep -rq '127\.0\.0\.1' verif; then echo "Adresse locale restée dans l'APK :"; grep -rl '127\.0\.0\.1' verif; exit 1; fi
+          "$ANDROID_HOME/build-tools/36.1.0/aapt2" dump badging app-release-signed.apk | grep -E "^(package|sdkVersion|application-label:)"
       - uses: actions/upload-artifact@v4
         with:
           name: nibras-android
